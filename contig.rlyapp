@@ -1,0 +1,373 @@
+# contig.rlyapp -- Contig, a disk defragmentation puzzle for the Brindle Recovery mod.
+#
+# Rafe Dunmore's lunch game from the lab. A package the mod lists under `packages`,
+# so its scripts run in the mod's sandbox: the window through `relay.data` for the
+# best scores, and the terminal program only lists the levels, since a program
+# can't reach the mod's save. Modeled on the example mod's greet.rlyapp and the
+# window pattern in the modding guide (render(win), win.set, win.on).
+
+@package contig
+version: 1.0.0-1
+download: 0.05
+size: 0.12
+title: contig
+desc: defragment the lab's scratch disks, one puzzle at a time
+url: https://brindledata.com
+author: Rafe Dunmore
+bin: contig
+category: Games
+installed: optional
+
+script <<
+/* The rules, shared by the window and the program. A disk is an array of one-character
+ * cells: A to H are files, '.' is free, 'X' is a bad sector that nothing can be written to.
+ * Positions are linear, so a row is only how the window wraps them. */
+const contigLogic = {
+  /* The indices of the run of one file that holds cell i. */
+  run(cells, i) {
+    const c = cells[i];
+    let a = i;
+    let b = i;
+    while (a > 0 && cells[a - 1] === c) a--;
+    while (b < cells.length - 1 && cells[b + 1] === c) b++;
+    const out = [];
+    for (let k = a; k <= b; k++) out.push(k);
+    return out;
+  },
+
+  /* Moves the block at `from`, or with `fragment` the whole run it is in, so it starts at
+   * `to`, which has to be free. Every block it lands on has to be free, or one of its own
+   * old blocks. Returns { cells, travel } or { error }. Travel is |from - to|. */
+  move(cells, from, to, fragment) {
+    const letter = cells[from];
+    if (letter === undefined || letter === '.' || letter === 'X') return { error: 'That is not a file block.' };
+    if (cells[to] !== '.') return { error: 'Files only move to a free block.' };
+    const src = fragment ? contigLogic.run(cells, from) : [from];
+    const len = src.length;
+    if (to + len > cells.length) return { error: 'There is no room for it there.' };
+    for (let k = 0; k < len; k++) {
+      const c = cells[to + k];
+      if (c === 'X') return { error: 'A bad sector is in the way. Nothing can be written there.' };
+      if (c !== '.' && src.indexOf(to + k) === -1) return { error: 'Not enough free blocks there.' };
+    }
+    const next = cells.slice();
+    for (const s of src) next[s] = '.';
+    for (let k = 0; k < len; k++) next[to + k] = letter;
+    return { cells: next, travel: Math.abs(src[0] - to) };
+  },
+
+  /* One entry per file, in letter order: its blocks, its pieces and whether it is whole. */
+  files(cells) {
+    const byLetter = {};
+    cells.forEach((c, i) => {
+      if (c === '.' || c === 'X') return;
+      const f = byLetter[c] || (byLetter[c] = { letter: c, blocks: 0, pieces: 0 });
+      f.blocks++;
+      if (i === 0 || cells[i - 1] !== c) f.pieces++;
+    });
+    return Object.keys(byLetter).sort().map((k) => {
+      const f = byLetter[k];
+      f.whole = f.pieces === 1;
+      return f;
+    });
+  },
+
+  solved(cells) {
+    return contigLogic.files(cells).every((f) => f.whole);
+  },
+
+  /* Three stars at or under par, two within par plus three, one for solving. */
+  stars(moves, par) {
+    return moves <= par ? 3 : moves <= par + 3 ? 2 : 1;
+  },
+};
+
+/* The levels. `cells` is the disk as it starts. `par` is the best move count found by a
+ * search over both kinds of move (see the scratch solver); `note` is what Rafe wrote. */
+const CONTIG_LEVELS = [
+  { name: "Ines's laptop", note: 'A customer laptop drive, mostly empty. Two files and room to spare.', wrap: 10, par: 2, cells: 'A.B.A.B...' },
+  { name: "Tomasz's spare SSD", note: 'Three files on a spare SSD. Nothing is bad yet.', wrap: 12, par: 3, cells: 'AB..C.A.BC..' },
+  { name: "Odette's desk drive", note: 'One bad sector, in the middle of the run. Work around it.', wrap: 12, par: 3, cells: 'A.B.XA.B.C.C.' },
+  { name: "Hana's NAS scratch", note: 'Two bad sectors on a NAS scratch volume. Three files.', wrap: 14, par: 3, cells: 'AB.X.A..BX.C.C..' },
+  { name: 'The print server', note: "Four files and seven free blocks. The print server's log drive never gets a break.", wrap: 16, par: 7, cells: 'AB.CA.BC.D.AD.B..C' },
+  { name: 'Bench 2 scratch disk', note: 'Four files, one bad sector, five free blocks.', wrap: 16, par: 8, cells: 'A.BCDXAB.C..DA.BCD' },
+  { name: "Rafe's lunch disk", note: 'Three files, each split into pieces. Rafe says it is the one he built to lose.', wrap: 16, par: 6, cells: 'ABCABCABC..A..B' },
+  { name: 'Hollis Yard NAS', note: 'Two bad sectors on a crowded disk. Plan the gaps first.', wrap: 16, par: 5, cells: 'AAXBBB.CC.ABX..A.CCBB' },
+  { name: 'Cobble shelf, drive 7', note: 'A three-block fragment and a gap of three. Moving the fragment whole is quicker than moving its blocks.', wrap: 14, par: 2, cells: 'BBB...A.A..BBB' },
+  { name: 'Shale pair, courier bag', note: 'Five files, tight free space, one bad sector.', wrap: 16, par: 10, cells: 'ABCDE.A.BCD.EX.AB.CDE.' },
+  { name: 'Clean room log drive', note: 'Five files in pairs and two bad sectors. Keep the head off the edges.', wrap: 16, par: 8, cells: 'AABBCC.DDEE.X.AABBCC.DDEEX..' },
+  { name: 'The last drive on Marrow Street', note: 'Six files and very little free space. Take your time.', wrap: 16, par: 8, cells: 'EAACBBCC.BDD.EEF.FXA.D.F' },
+];
+<<
+
+@app contig
+name: Contig
+icon: jigsaw
+category: Games
+tagline: Move blocks until every file is in one piece
+width: 560
+height: 540
+load.cpu: 0.1
+load.mem: 12
+css <<
+.ctg { display: flex; flex-direction: column; gap: 8px; padding: 10px; box-sizing: border-box; min-height: 100%; background: #f4efe6; color: #14213d; font-size: 13px; }
+.ctg h1 { margin: 0; font-size: 17px; }
+.ctg h2 { margin: 0; font-size: 15px; }
+.ctg p { margin: 0; }
+.ctg .ctg-note { color: #4b5366; }
+.ctg .ctg-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ctg button { font: inherit; background: #e6dcc6; color: #14213d; border: 1px solid #14213d; padding: 3px 9px; cursor: pointer; }
+.ctg button:hover { background: #d7c9a7; }
+.ctg .ctg-disk { display: grid; gap: 2px; padding: 8px; background: #14213d; width: max-content; max-width: 100%; }
+.ctg .ctg-disk button { width: 22px; height: 22px; padding: 0; margin: 0; border: 1px solid #0b1424; background: #fffdf8; color: #fff; font: bold 11px monospace; line-height: 20px; text-align: center; }
+.ctg .ctg-disk .ctg-bad { background: #a63d2f; color: #f4efe6; }
+.ctg .ctg-disk .ctg-sel { outline: 2px solid #c8963e; outline-offset: -3px; }
+.ctg .ctg-disk .ctg-f0, .ctg .ctg-swatch.ctg-f0 { background: #3b7dd8; }
+.ctg .ctg-disk .ctg-f1, .ctg .ctg-swatch.ctg-f1 { background: #d8a23b; }
+.ctg .ctg-disk .ctg-f2, .ctg .ctg-swatch.ctg-f2 { background: #5aa469; }
+.ctg .ctg-disk .ctg-f3, .ctg .ctg-swatch.ctg-f3 { background: #b25bb0; }
+.ctg .ctg-disk .ctg-f4, .ctg .ctg-swatch.ctg-f4 { background: #d9644a; }
+.ctg .ctg-disk .ctg-f5, .ctg .ctg-swatch.ctg-f5 { background: #4ab3b8; }
+.ctg .ctg-disk .ctg-f6, .ctg .ctg-swatch.ctg-f6 { background: #8a6d4b; }
+.ctg .ctg-disk .ctg-f7, .ctg .ctg-swatch.ctg-f7 { background: #7d86c6; }
+.ctg .ctg-legend { display: flex; gap: 12px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.ctg .ctg-legend li { display: flex; align-items: center; gap: 5px; }
+.ctg .ctg-swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid #14213d; font: bold 10px monospace; line-height: 13px; text-align: center; color: #fff; }
+.ctg table { border-collapse: collapse; width: 100%; }
+.ctg th, .ctg td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #c9bfa6; }
+.ctg .ctg-done { border: 2px solid #5aa469; padding: 8px; background: #e8f1e4; }
+.ctg .ctg-status { margin-top: auto; padding: 4px 6px; border-top: 1px solid #14213d; min-height: 18px; color: #4b5366; }
+<<
+script <<
+return {
+  render(win) {
+    const S = {
+      screen: 'menu', level: 0, cells: [], start: [], moves: 0, travel: 0,
+      hist: [], sel: null, frag: false, done: false, msg: '', best: {},
+    };
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+    const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+    const load = async () => {
+      try {
+        const data = (await relay.data.get()) || {};
+        S.best = data.best && typeof data.best === 'object' ? data.best : {};
+      } catch (e) {
+        S.msg = 'Could not read saved scores: ' + e.message;
+      }
+    };
+    const save = async () => {
+      try {
+        await relay.data.set({ best: S.best });
+      } catch (e) {
+        S.msg = 'Could not save the score: ' + e.message;
+      }
+    };
+
+    const openLevel = (i) => {
+      S.level = i;
+      S.screen = 'play';
+      S.start = CONTIG_LEVELS[i].cells.split('');
+      S.cells = S.start.slice();
+      S.moves = 0;
+      S.travel = 0;
+      S.hist = [];
+      S.sel = null;
+      S.done = false;
+      S.msg = 'Pick a file block, then a free block to move it to.';
+    };
+
+    const finish = () => {
+      S.done = true;
+      const lv = CONTIG_LEVELS[S.level];
+      const got = contigLogic.stars(S.moves, lv.par);
+      const key = String(S.level);
+      const prev = S.best[key];
+      S.best[key] = prev
+        ? { moves: Math.min(prev.moves, S.moves), travel: Math.min(prev.travel, S.travel), stars: Math.max(prev.stars, got) }
+        : { moves: S.moves, travel: S.travel, stars: got };
+      S.msg = 'Defragmented.';
+      save();
+    };
+
+    const clickCell = (i) => {
+      if (S.done) return;
+      const c = S.cells[i];
+      if (c === 'X') {
+        S.sel = null;
+        S.msg = 'Bad sector. Nothing can be written there.';
+        return;
+      }
+      if (c === '.') {
+        if (S.sel === null) {
+          S.msg = 'Pick a file block first.';
+          return;
+        }
+        const r = contigLogic.move(S.cells, S.sel, i, S.frag);
+        if (r.error) {
+          S.msg = r.error;
+          return;
+        }
+        S.hist.push({ cells: S.cells, moves: S.moves, travel: S.travel });
+        S.cells = r.cells;
+        S.moves += 1;
+        S.travel += r.travel;
+        S.sel = null;
+        if (contigLogic.solved(S.cells)) finish();
+        else S.msg = 'Moved. Travel ' + S.travel + ' blocks.';
+        return;
+      }
+      if (S.sel === i) {
+        S.sel = null;
+        S.msg = 'Nothing selected.';
+        return;
+      }
+      S.sel = i;
+      S.msg = S.frag ? 'Fragment selected. Click a free run to move it there.' : 'Block selected. Click a free block to move it there.';
+    };
+
+    const undo = () => {
+      if (!S.hist.length) {
+        S.msg = 'Nothing to undo.';
+        return;
+      }
+      const h = S.hist.pop();
+      S.cells = h.cells;
+      S.moves = h.moves;
+      S.travel = h.travel;
+      S.sel = null;
+      S.done = false;
+      S.msg = 'Undone.';
+    };
+
+    const reset = () => {
+      openLevel(S.level);
+      S.msg = 'Level reset.';
+    };
+
+    const next = () => {
+      if (S.level + 1 < CONTIG_LEVELS.length) {
+        openLevel(S.level + 1);
+      } else {
+        S.screen = 'menu';
+        S.msg = 'That was the last level.';
+      }
+    };
+
+    const menuHtml = () => {
+      const rows = CONTIG_LEVELS.map((lv, i) => {
+        const b = S.best[String(i)];
+        return '<tr><td><button data-on="open" data-i="' + i + '">' + esc(lv.name) + '</button></td>' +
+          '<td>' + lv.par + '</td>' +
+          '<td>' + (b ? b.moves : 'none') + '</td>' +
+          '<td>' + (b ? b.travel : 'none') + '</td>' +
+          '<td>' + (b ? stars(b.stars) : '') + '</td></tr>';
+      }).join('');
+      return '<div class="ctg">' +
+        '<h1>Contig</h1>' +
+        '<p class="ctg-note">Each disk is a row of blocks. Make every file one unbroken run, in as few moves as you can. Bad sectors can\'t be written.</p>' +
+        '<table><tr><th>Level</th><th>Par</th><th>Best moves</th><th>Best travel</th><th>Stars</th></tr>' + rows + '</table>' +
+        '<p class="ctg-status">' + esc(S.msg || 'Pick a level.') + '</p>' +
+        '</div>';
+    };
+
+    const playHtml = () => {
+      const lv = CONTIG_LEVELS[S.level];
+      const files = contigLogic.files(S.cells);
+      const sel = S.sel === null ? null : contigLogic.run(S.cells, S.sel);
+      const cellsHtml = S.cells.map((c, i) => {
+        if (c === 'X') return '<button class="ctg-bad" data-on="cell" data-i="' + i + '">X</button>';
+        if (c === '.') return '<button data-on="cell" data-i="' + i + '"></button>';
+        const k = c.charCodeAt(0) - 65;
+        const on = sel && sel.indexOf(i) !== -1 ? ' ctg-sel' : '';
+        return '<button class="ctg-f' + (k % 8) + on + '" data-on="cell" data-i="' + i + '">' + c + '</button>';
+      }).join('');
+      const legend = files.map((f) => {
+        const k = f.letter.charCodeAt(0) - 65;
+        return '<li><span class="ctg-swatch ctg-f' + (k % 8) + '">' + f.letter + '</span>' +
+          f.blocks + ' blocks, ' + f.pieces + (f.pieces === 1 ? ' piece' : ' pieces') +
+          (f.whole ? ' ✓' : '') + '</li>';
+      }).join('');
+      const done = S.done ? '<div class="ctg-done"><h2>Defragmented</h2>' +
+        '<p>Moves ' + S.moves + ' (par ' + lv.par + '). Travel ' + S.travel + ' blocks. ' + stars(contigLogic.stars(S.moves, lv.par)) + '</p>' +
+        '<p><button data-on="next">Next level</button></p></div>' : '';
+      const wrapStyle = 'grid-template-columns: repeat(' + lv.wrap + ', 22px);';
+      return '<div class="ctg">' +
+        '<h1>' + esc(lv.name) + '</h1>' +
+        '<p class="ctg-note">' + esc(lv.note) + '</p>' +
+        '<div class="ctg-bar">' +
+        '<button data-on="undo">Undo</button>' +
+        '<button data-on="reset">Reset</button>' +
+        '<button data-on="menu">Level list</button>' +
+        '<label><input type="checkbox" data-on="frag"' + (S.frag ? ' checked' : '') + '> Fragment</label>' +
+        '</div>' +
+        '<p>Moves ' + S.moves + ' (par ' + lv.par + ') &nbsp; Travel ' + S.travel + '</p>' +
+        '<div class="ctg-disk" style="' + wrapStyle + '">' + cellsHtml + '</div>' +
+        '<ul class="ctg-legend">' + legend + '</ul>' +
+        done +
+        '<p class="ctg-status">' + esc(S.msg) + '</p>' +
+        '</div>';
+    };
+
+    const draw = () => {
+      win.set({ html: S.screen === 'menu' ? menuHtml() : playHtml() });
+    };
+
+    win.on('click', (e) => {
+      switch (e.on) {
+        case 'open': openLevel(Number(e.data.i)); break;
+        case 'cell': clickCell(Number(e.data.i)); break;
+        case 'undo': undo(); break;
+        case 'reset': reset(); break;
+        case 'menu': S.screen = 'menu'; S.msg = ''; break;
+        case 'next': next(); break;
+        default: return;
+      }
+      draw();
+    });
+    win.on('change', (e) => {
+      if (e.on !== 'frag') return;
+      S.frag = !!e.checked;
+      S.sel = null;
+      S.msg = S.frag ? 'Fragment mode: a click moves the whole run.' : 'Block mode: a click moves one block.';
+      draw();
+    });
+
+    load().then(draw);
+  },
+};
+<<
+
+@command contig
+group: text
+usage: contig [--help] [play]
+desc: list Contig's levels, or say how to open the game
+man <<
+--help  show this help
+play    how to open the game
+<<
+script <<
+const words = ctx.args || [];
+if (words.indexOf('--help') !== -1 || words.indexOf('-h') !== -1) {
+  ctx.line('usage: contig [--help] [play]');
+  ctx.line('Lists Contig\'s levels with their par. Open Contig from the menu to play.');
+  return 0;
+}
+if (words[0] === 'play') {
+  ctx.line('Open Contig from the menu. It is a window, and this program only lists the levels.');
+  return 0;
+}
+if (words.length) {
+  ctx.errLine('contig: unknown argument ' + words[0]);
+  ctx.errLine('Try \'contig --help\'.');
+  return 2;
+}
+ctx.line('Contig, ' + CONTIG_LEVELS.length + ' levels');
+CONTIG_LEVELS.forEach((lv, i) => {
+  ctx.line(String(i + 1).padStart(3) + '  ' + lv.name.padEnd(28) + ' par ' + String(lv.par).padStart(2) + '  ' + lv.wrap + ' wide');
+});
+ctx.line('');
+ctx.line('Best moves, travel and stars are saved with the game and shown in the Contig window.');
+ctx.line('This program can\'t read them, so it shows no scores.');
+return 0;
+<<

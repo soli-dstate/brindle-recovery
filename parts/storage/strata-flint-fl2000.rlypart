@@ -1,0 +1,27 @@
+@part strata-flint-fl2000
+kind: storage
+name: Strata Flint FL2000 2TB NVMe Gen4
+price: 119.00
+real: 230-270
+blurb <<
+Two terabytes on M.2 over four PCIe 4.0 lanes. It is fast for as long as it
+has cache, and it runs warm under long writes, so it ships with a heat spreader
+on. Needs an M.2 slot with lanes to spare.
+<<
+
+[specs]
+Capacity: 2 TB
+Interface: PCIe 4.0 x4 M.2
+Endurance: 900 TBW
+Cache: 1 GB DDR4
+Draw: 6.5 W
+Warranty: 5 years
+
+[drive]
+iface: m2
+model: Strata Flint FL2000 NVMe
+size: 2.0 TB
+kind: nvme
+watts: 6.5
+
+[offer corvid]

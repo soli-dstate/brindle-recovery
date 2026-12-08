@@ -1,0 +1,328 @@
+# imagestation.rlyappcase -- ImageStation 6.2, Brindle Data Recovery's disk imaging tool.
+#
+# Made in-house by Rafe Dunmore (IT and Imaging Systems). It runs on the Casement
+# machines at the lab's imaging benches (IS-BENCH01, IS-BENCH02) and on any box whose
+# spec lists `imagestation` in cs.packages. Nothing here is taken from open source.
+#
+# It's in mod.json's `packages`, so its scripts run in the mod's sandbox: the window
+# draws through markup handed to the page (win.set), and the window and the programs
+# read the box's files with `fs`, as the account at the console or signed in.
+#
+# Only the boxes that ask for it get it: `installed: optional` puts the package on a
+# box only when that box's spec names it in its packages (cs.packages). A sandboxed
+# package installs only under C:\Program Files\ImageStation, so the program and its
+# settings are there. The jobs and their logs are the bench's own: each box's spec puts
+# them in C:\ImageStation\Jobs and C:\ImageStation\Logs, which imagestation.ini names.
+#
+# Reads C:\ImageStation\Jobs\*.isj when the window opens (and on Refresh), and
+# C:\ImageStation\Logs\<case>.log for the selected job.
+
+@package imagestation
+version: 6.2
+publisher: Brindle Data Recovery
+desc: ImageStation, the disk imaging tool
+installed: optional
+file C:\Program Files\ImageStation\imagestation.ini <<
+[settings]
+jobs=C:\ImageStation\Jobs
+share=\\IS-NAS01\evidence
+retries=2
+skip_size=4096
+log=C:\ImageStation\Logs
+<<
+bin C:\Program Files\ImageStation\imagestation.exe 2480
+script <<
+/* Shared by the window, imgstat and Get-ImageJob. Declarations only: nothing here
+ * runs until a window or a program asks for it. */
+const ISJ_DIR = 'C:\\ImageStation\\Jobs';
+const ISJ_LOGS = 'C:\\ImageStation\\Logs';
+const ISJ_MAP_CELLS = 400;
+const ISJ_MAP_MIN_BAD = 4;
+
+/* A job file: [job] then key=value lines. Tolerant: CRLF or LF, spaces around
+ * the = are trimmed, keys are case-blind, and keys we don't know are kept but
+ * never read. Lines before any [section] count as [job]. */
+function isjRead(text) {
+  const kv = Object.create(null);
+  let section = 'job';
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === '' || line[0] === '#' || line[0] === ';') continue;
+    const head = /^\[([^\]]*)\]$/.exec(line);
+    if (head) { section = head[1].trim().toLowerCase(); continue; }
+    if (section !== 'job') continue;
+    const eq = line.indexOf('=');
+    if (eq < 1) continue;
+    kv[line.slice(0, eq).trim().toLowerCase()] = line.slice(eq + 1).trim();
+  }
+  return kv;
+}
+
+/* One job as the window and the programs read it. `name` is the file's name
+ * without .isj, for a job file that has no case= line. */
+function isjJob(text, name) {
+  const kv = isjRead(text);
+  const list = (k) => String(kv[k] || '').split(',').map(s => s.trim()).filter(s => s !== '');
+  const num = (k) => { const n = parseInt(kv[k], 10); return isNaN(n) || n < 0 ? 0 : n; };
+  return {
+    case: kv.case || name,
+    customer: kv.customer || '',
+    model: kv.model || '',
+    serial: kv.serial || '',
+    sectors: num('sectors'),
+    read: num('read'),
+    bad: num('bad'),
+    heads: list('heads'),
+    skip: list('skip'),
+    passes: kv.passes || '',
+    status: kv.status || '',
+    started: kv.started || '',
+    tech: kv.tech || '',
+    note: kv.note || '',
+  };
+}
+
+/* Percent read, 0 to 100, from read over sectors. */
+function isjPct(j) {
+  if (!j.sectors) return 0;
+  return Math.min(100, j.read / j.sectors * 100);
+}
+function isjPctText(j) { return isjPct(j).toFixed(1); }
+
+/* Every job on the bench that the account may read, by case. `fs` is the window's
+ * or the program's: it reads as that account, and a file it may not read is left
+ * out, as is a missing Jobs folder. */
+async function isjJobs(fs) {
+  const dir = await fs.list(ISJ_DIR);
+  if (!dir.ok) return [];
+  const out = [];
+  for (const n of dir.entries) {
+    if (n.dir || n.binary || !/\.isj$/i.test(n.name)) continue;
+    const f = await fs.read(n.path);
+    if (!f.ok || f.binary) continue;
+    out.push(isjJob(f.body, n.name.replace(/\.isj$/i, '')));
+  }
+  return out.sort((a, b) => a.case.localeCompare(b.case));
+}
+
+/* The last 20 non-blank lines of a job's log, or null when there is no log. */
+async function isjLogTail(fs, j) {
+  if (!/^[\w.-]+$/.test(j.case)) return null;
+  const f = await fs.read(ISJ_LOGS + '\\' + j.case + '.log');
+  if (!f.ok || f.binary) return null;
+  return f.body.split(/\r?\n/).filter(l => l.trim() !== '').slice(-20);
+}
+
+/* FNV-1a, so the same text always gives the same number. */
+function isjHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+
+/* The sector map: ISJ_MAP_CELLS cells, each 'read', 'bad' or 'todo'. The reached
+ * cells are the first ones (the imager reads front to back). Bad cells are spread
+ * over them, picked from the job's own numbers, so one job always draws the same
+ * map. A bad count too small for one cell still gets ISJ_MAP_MIN_BAD cells. */
+function isjMapCells(j) {
+  const N = ISJ_MAP_CELLS;
+  let reached = Math.round(isjPct(j) / 100 * N);
+  let bad = 0;
+  if (j.bad > 0) bad = Math.max(ISJ_MAP_MIN_BAD, j.sectors > 0 ? Math.round(j.bad / j.sectors * N) : 0);
+  reached = Math.min(N, Math.max(reached, bad));
+  bad = Math.min(bad, reached);
+  const red = new Set();
+  let s = isjHash(j.case + '|' + j.sectors + '|' + j.read + '|' + j.bad);
+  while (red.size < bad) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    red.add((s >>> 16) % reached);
+  }
+  const cells = [];
+  for (let i = 0; i < N; i++) cells.push(i >= reached ? 'todo' : red.has(i) ? 'bad' : 'read');
+  return cells;
+}
+
+/* The heads, with the ones the job skips marked. */
+function isjHeads(j) {
+  return j.heads.map(h => j.skip.indexOf(h) !== -1 ? h + ' (skipped)' : h).join(', ') || 'none listed';
+}
+
+/* imgstat's text for one job, as label and value lines. */
+function isjLines(j) {
+  return [
+    'Case:      ' + j.case,
+    'Customer:  ' + j.customer,
+    'Model:     ' + j.model,
+    'Serial:    ' + j.serial,
+    'Tech:      ' + j.tech,
+    'Started:   ' + j.started,
+    'Status:    ' + j.status,
+    'Progress:  ' + isjPctText(j) + '% (' + j.read + ' of ' + j.sectors + ' sectors read)',
+    'Bad:       ' + j.bad + ' sectors',
+    'Heads:     ' + isjHeads(j),
+    'Passes:    ' + (j.passes || 'not set'),
+    'Note:      ' + j.note,
+  ];
+}
+<<
+
+@app imagestation
+name: ImageStation
+icon: diskmgmt
+exec: imagestation.exe
+width: 880
+height: 560
+mem: 24000
+pin.start: 14
+css <<
+:host { padding: 0; height: 100%; }
+.is { height: 100%; display: flex; font-size: 12.5px; color: var(--text); }
+.is-side { flex: 0 0 210px; display: flex; flex-direction: column; min-height: 0;
+  border-right: 1px solid var(--border); background: var(--view); }
+.is-list { flex: 1; overflow: auto; padding: 4px; min-height: 0; }
+.is-item { display: flex; flex-direction: column; padding: 6px 8px; border-radius: 4px; cursor: var(--cursor-default); }
+.is-item:hover { background: var(--hover); }
+.is-item.on { background: var(--accent); color: var(--accent-text); }
+.is-case { font-weight: 600; }
+.is-sub { font-size: 11.5px; color: var(--dim); }
+.is-item.on .is-sub { color: inherit; opacity: .85; }
+.is-empty, .is-hint { padding: 10px; color: var(--dim); }
+.is-foot { padding: 6px; border-top: 1px solid var(--border); }
+.is-pane { flex: 1; min-width: 0; overflow: auto; padding: 12px 14px; }
+.is-head { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.is-rows { margin-bottom: 6px; }
+.is-row { display: flex; gap: 10px; padding: 2px 0; }
+.is-k { flex: 0 0 96px; color: var(--dim); }
+.is-v { flex: 1; min-width: 0; word-break: break-word; }
+.is-bar { height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; margin: 8px 0 2px; }
+.is-fill { height: 100%; background: #3f9a57; }
+.is-prog { color: var(--dim); margin-bottom: 6px; }
+.is-sec { margin: 12px 0 4px; font-weight: 600; }
+.is-map { display: grid; grid-template-columns: repeat(20, 1fr); gap: 1px; max-width: 420px; margin-top: 4px; }
+.is-cell { aspect-ratio: 1 / 1; background: #b8bcc2; }
+.is-cell.read { background: #3f9a57; }
+.is-cell.bad { background: #a63d2f; }
+.is-legend { margin-top: 4px; font-size: 11.5px; color: var(--dim); }
+.is-log { margin: 0; padding: 8px; max-height: 220px; overflow: auto; background: #fff; color: #1b1d21;
+  border: 1px solid var(--border); font-family: var(--font-mono); font-size: 11.5px; white-space: pre; }
+<<
+script <<
+/* The window: the jobs on the left, the selected job on the right. Jobs are read
+ * when it opens and on Refresh. The list and the pane are redrawn on their own
+ * (win.patch), so picking a job doesn't scroll the list back to the top. */
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]);
+
+return {
+  async render(win) {
+    let jobs = [];
+    let picked = null;
+    const row = (k, v) => '<div class="is-row"><span class="is-k">' + esc(k) + '</span><span class="is-v">' + esc(v) + '</span></div>';
+
+    const listHtml = () => {
+      if (!jobs.length) return '<div class="is-empty">No imaging jobs on this bench.</div>';
+      return jobs.map((j, i) => '<div class="is-item' + (picked && picked.case === j.case ? ' on' : '') +
+        '" data-on="pick" data-i="' + i + '"><span class="is-case">' + esc(j.case) + '</span>' +
+        '<span class="is-sub">' + esc(j.status + ' - ' + isjPctText(j) + '% read') + '</span></div>').join('');
+    };
+
+    const paneHtml = async () => {
+      const j = picked;
+      if (!j) return '<div class="is-hint">' + (jobs.length ? 'Pick a job on the left.' : '') + '</div>';
+      const pct = isjPct(j);
+      const log = await isjLogTail(win.fs, j);
+      return '<div class="is-head">' + esc(j.case) + '</div>' +
+        '<div class="is-rows">' + row('Customer', j.customer) + row('Model', j.model) + row('Serial', j.serial) +
+          row('Tech', j.tech) + row('Started', j.started) + row('Status', j.status) + '</div>' +
+        '<div class="is-bar"><div class="is-fill" style="width: ' + pct.toFixed(1) + '%"></div></div>' +
+        '<div class="is-prog">' + esc(pct.toFixed(1) + '% (' + j.read + ' of ' + j.sectors + ' sectors read)') + '</div>' +
+        '<div class="is-rows">' + row('Bad sectors', String(j.bad)) + row('Heads', isjHeads(j)) +
+          row('Passes', j.passes || 'not set') + row('Note', j.note) + '</div>' +
+        '<div class="is-sec">Sector map</div>' +
+        '<div class="is-map">' + isjMapCells(j).map(s => '<div class="is-cell ' + s + '"></div>').join('') + '</div>' +
+        '<div class="is-legend">Green: read. Red: bad. Gray: not read yet.</div>' +
+        (log ? '<div class="is-sec">Log</div><pre class="is-log">' + esc(log.join('\n')) + '</pre>' : '');
+    };
+
+    const draw = async () => {
+      await win.patch('is-list', listHtml());
+      await win.patch('is-pane', await paneHtml());
+    };
+
+    const refresh = async () => {
+      jobs = await isjJobs(win.fs);
+      if (picked) picked = jobs.find(x => x.case === picked.case) || null;
+      await draw();
+    };
+
+    win.on('click', (e) => {
+      if (e.on === 'refresh') refresh();
+      else if (e.on === 'pick') {
+        const j = jobs[Number(e.data.i)];
+        if (!j || (picked && picked.case === j.case)) return;
+        picked = j;
+        draw();
+      }
+    });
+
+    await win.set({ html: '<div class="is"><div class="is-side"><div class="is-list" id="is-list"></div>' +
+      '<div class="is-foot"><button data-on="refresh">Refresh</button></div></div>' +
+      '<div class="is-pane" id="is-pane"></div></div>' });
+    await refresh();
+  },
+};
+<<
+
+@command imgstat
+usage: imgstat [case]
+desc: Lists the imaging jobs on this bench, or one job's details.
+man <<
+case      the job's case number, like BDR-2608-0417: its details
+<<
+script <<
+const a = ctx.args[0];
+const jobs = await isjJobs(ctx.fs);
+if (!a) {
+  if (!jobs.length) return 'No imaging jobs on this bench.';
+  /* Each column as wide as its widest value, two spaces apart. */
+  const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + '~' : s;
+  const width = (name, get) => Math.max(name.length, ...jobs.map(j => get(j).length)) + 2;
+  const cust = (j) => cut(j.customer || '', 26);
+  const wCase = width('Case', j => j.case), wCust = width('Customer', cust),
+        wModel = width('Model', j => j.model), wStatus = width('Status', j => j.status);
+  const head = 'Case'.padEnd(wCase) + 'Customer'.padEnd(wCust) + 'Model'.padEnd(wModel) + 'Status'.padEnd(wStatus) +
+    'Percent'.padStart(7) + 'Bad'.padStart(8);
+  const rows = jobs.map(j => j.case.padEnd(wCase) + cust(j).padEnd(wCust) + j.model.padEnd(wModel) + j.status.padEnd(wStatus) +
+    (isjPctText(j) + '%').padStart(7) + String(j.bad).padStart(8));
+  return ['', head, '-'.repeat(head.length)].concat(rows, ['']).join('\n');
+}
+const j = jobs.find(x => x.case.toLowerCase() === a.toLowerCase());
+if (!j) return 'imgstat: no job ' + a;
+return isjLines(j).join('\n');
+<<
+
+@cmdlet Get-ImageJob
+usage: Get-ImageJob [-Case <string>]
+desc: Lists the ImageStation jobs on this bench, or the one that -Case names.
+man <<
+-Case     the job's case number; the job's object, or an error when there is none
+<<
+script <<
+const c = ctx.named.case;
+if (c === true) throw new Error("Missing an argument for parameter 'Case'. Specify a parameter of type 'String' and try again.");
+const want = c == null ? null : String(c).toLowerCase();
+const out = (await isjJobs(ctx.fs))
+  .filter(j => !want || j.case.toLowerCase() === want)
+  .map(j => ({
+    Case: j.case,
+    Customer: j.customer,
+    Model: j.model,
+    Serial: j.serial,
+    Status: j.status,
+    PercentRead: Number(isjPctText(j)),
+    BadSectors: j.bad,
+    Tech: j.tech,
+  }));
+if (!out.length && want) throw new Error('No ImageStation job found with Case ' + c + '.');
+return out;
+<<

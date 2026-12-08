@@ -1,0 +1,27 @@
+@part strata-bedrock-br4000
+kind: storage
+name: Strata Bedrock BR4000 4TB 7200rpm
+price: 89.00
+real: 110-135
+blurb <<
+Four terabytes on a 7,200 rpm spindle, for the desktop that keeps its files
+and its game library on one disk. Four heads, a 256 MB cache, and a warranty
+long enough to cover a second year of use.
+<<
+
+[specs]
+Capacity: 4 TB
+Interface: SATA 6Gb/s
+Spindle: 7,200 rpm
+Cache: 256 MB
+Draw: 9.1 W
+Warranty: 2 years
+
+[drive]
+iface: sata
+model: Strata Bedrock BR4000 HDD
+size: 4.0 TB
+rpm: 7200
+watts: 9.1
+
+[offer corvid]

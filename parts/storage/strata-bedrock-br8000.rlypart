@@ -1,0 +1,28 @@
+@part strata-bedrock-br8000
+kind: storage
+name: Strata Bedrock BR8000 8TB 7200rpm
+price: 149.00
+real: 195-225
+blurb <<
+Eight terabytes on a 7,200 rpm spindle, eight heads and a 256 MB cache. The
+room for a desktop's whole archive, with the same drive underneath it as the
+4 TB model. Sequential reads are quick; a scatter of small files is still a
+spinning disk's job.
+<<
+
+[specs]
+Capacity: 8 TB
+Interface: SATA 6Gb/s
+Spindle: 7,200 rpm
+Cache: 256 MB
+Draw: 9.6 W
+Warranty: 2 years
+
+[drive]
+iface: sata
+model: Strata Bedrock BR8000 HDD
+size: 8.0 TB
+rpm: 7200
+watts: 9.6
+
+[offer corvid]

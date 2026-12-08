@@ -1,0 +1,27 @@
+@part strata-shale-sh1000
+kind: storage
+name: Strata Shale SH1000 1TB SATA SSD
+price: 71.00
+real: 115-140
+blurb <<
+A terabyte of SATA flash in a 2.5-inch case, the size a laptop drive comes in.
+Enough for a system, its applications and a game library. The cable is the
+limit on speed, not the flash.
+<<
+
+[specs]
+Capacity: 1 TB
+Interface: SATA 6Gb/s
+Endurance: 600 TBW
+Cache: 512 MB DRAM
+Draw: 2.6 W
+Warranty: 3 years
+
+[drive]
+iface: sata
+model: Strata Shale SH1000 SSD
+size: 1.0 TB
+kind: ssd
+watts: 2.6
+
+[offer corvid]

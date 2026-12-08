@@ -1,0 +1,527 @@
+# The website of Brindle Data Recovery, a drive recovery lab in Port Baker. One host,
+# built as a mod's web page: the html is the home page and is what curl gets. The
+# script answers for every other path by setting the page's html, so the header and
+# footer are written out in both places (the home page here, and wrap() in the script).
+# Forms only report to the script; nothing is sent anywhere. The emergency line number
+# (555-0199) is made up; the other facts are in notes/world.md.
+
+@host brindledata.com
+title: Brindle Data Recovery
+favicon: document
+keywords: data recovery, drive recovery, hard drive, raid, nas, ssd, clean room, Port Baker, Brindle
+snippet: Brindle Data Recovery, a drive recovery lab in Port Baker. Every drive is evaluated for free, and no data means no fee.
+css <<
+:host {
+  display: block;
+  padding: 0;
+  min-height: 100%;
+  background: #f4efe6;
+  color: #14213d;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.bd-top { background: #14213d; color: #f4efe6; border-bottom: 4px solid #c8963e; }
+.bd-top-in {
+  max-width: 960px; margin: 0 auto; padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px;
+}
+.bd-top .bd-brand { display: flex; align-items: center; gap: 12px; color: #f4efe6; text-decoration: none; cursor: pointer; font-size: 19px; letter-spacing: 0.02em; }
+.bd-mark {
+  width: 34px; height: 34px; border-radius: 50%; border: 2px solid #c8963e;
+  background: repeating-radial-gradient(circle, #c8963e 0 2px, transparent 2px 5px);
+}
+.bd-top .bd-nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.bd-top .bd-nav a { color: #f4efe6; text-decoration: none; cursor: pointer; padding: 2px 0; border-bottom: 1px solid transparent; font-size: 15px; }
+.bd-top .bd-nav a:hover { color: #c8963e; border-bottom-color: #c8963e; }
+.bd-top .bd-nav a.bd-on { color: #c8963e; border-bottom-color: #c8963e; }
+
+.bd-hero { position: relative; overflow: hidden; background: #14213d; color: #f4efe6; padding: 56px 20px 64px; }
+.bd-hero::before {
+  content: ""; position: absolute; right: -170px; top: -190px; width: 640px; height: 640px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, rgba(200, 150, 62, 0.24) 0 1px, transparent 1px 38px);
+}
+.bd-hero::after {
+  content: ""; position: absolute; right: 40px; top: 30px; width: 180px; height: 180px; border-radius: 50%;
+  border: 2px solid rgba(166, 61, 47, 0.7); box-shadow: 0 0 0 26px rgba(200, 150, 62, 0.12), 0 0 0 27px rgba(200, 150, 62, 0.4);
+}
+.bd-hero-in { position: relative; max-width: 960px; margin: 0 auto; }
+.bd-kicker { color: #c8963e; letter-spacing: 0.14em; text-transform: uppercase; font-size: 13px; margin: 0; }
+.bd-hero h1 { font-family: "Iowan Old Style", Garamond, Georgia, serif; font-weight: normal; font-size: 50px; line-height: 1.08; margin: 10px 0 18px; max-width: 16ch; }
+.bd-lede { font-size: 18px; max-width: 58ch; margin: 0 0 24px; }
+.bd-hero .bd-lede { color: #efe6d4; }
+
+.bd-page h1, .bd-page h2, .bd-page h3 { font-family: "Iowan Old Style", Garamond, Georgia, serif; font-weight: normal; color: #14213d; }
+.bd-wrap, .bd-page { max-width: 960px; margin: 0 auto; padding: 36px 20px; }
+.bd-page h1 { font-size: 40px; margin: 0 0 10px; }
+.bd-page h2 { font-size: 26px; margin: 40px 0 14px; border-bottom: 1px solid #c8963e; padding-bottom: 6px; }
+.bd-page h3 { font-size: 21px; margin: 0 0 8px; }
+.bd-page p { margin: 0 0 14px; max-width: 70ch; }
+.bd-page .bd-sub { color: #6b6457; font-style: italic; }
+
+.bd-btn {
+  display: inline-block; background: #a63d2f; color: #f4efe6; border: 0; border-radius: 2px;
+  padding: 11px 20px; font: inherit; text-decoration: none; cursor: pointer; letter-spacing: 0.02em;
+}
+.bd-btn:hover { background: #c8963e; color: #14213d; }
+.bd-page .bd-link, .bd-page a[data-go] { color: #a63d2f; text-decoration: underline; cursor: pointer; }
+.bd-page .bd-link:hover, .bd-page a[data-go]:hover { color: #14213d; }
+/* the page's heading and link colors are more specific than these, so say them again */
+.bd-page .bd-hero h1 { color: #f4efe6; }
+.bd-page .bd-hero a[data-go]:not(.bd-btn) { color: #c8963e; }
+.bd-page .bd-hero a[data-go]:not(.bd-btn):hover { color: #f4efe6; }
+.bd-page a.bd-btn, .bd-page a.bd-btn[data-go] { color: #f4efe6; text-decoration: none; }
+.bd-page a.bd-btn:hover, .bd-page a.bd-btn[data-go]:hover { color: #14213d; }
+
+.bd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 18px 0 8px; }
+.bd-card {
+  background: #fffdf8; border: 1px solid #d9cdb8; border-top: 4px solid #c8963e; padding: 18px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.bd-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(20, 33, 61, 0.14); }
+.bd-card .bd-big { font-family: "Iowan Old Style", Garamond, Georgia, serif; font-size: 21px; color: #14213d; margin: 4px 0 10px; }
+.bd-tag { display: inline-block; background: #14213d; color: #c8963e; padding: 1px 9px; font-size: 14px; margin: 0; }
+.bd-split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+.bd-steps { list-style: none; counter-reset: st; padding: 0; margin: 18px 0; }
+.bd-steps li {
+  counter-increment: st; position: relative; padding: 8px 0 14px 46px; margin-left: 18px;
+  border-left: 2px solid #c8963e; max-width: 70ch;
+}
+.bd-steps li::before {
+  content: counter(st); position: absolute; left: -18px; top: 6px; width: 34px; height: 34px; border-radius: 50%;
+  background: #14213d; color: #c8963e; text-align: center; line-height: 34px; font-family: Georgia, serif;
+}
+.bd-steps li b { font-weight: normal; font-family: "Iowan Old Style", Garamond, Georgia, serif; font-size: 18px; color: #14213d; display: block; }
+
+.bd-alert { background: #f8e7e3; border-left: 6px solid #a63d2f; padding: 18px 22px; margin: 32px 0; }
+.bd-alert h2 { border-bottom: 0 !important; margin-top: 0 !important; color: #a63d2f !important; }
+.bd-alert ul { margin: 6px 0 12px; padding-left: 20px; }
+
+.bd-svc { background: #fffdf8; border: 1px solid #d9cdb8; padding: 18px 22px; margin: 16px 0; transition: box-shadow 0.15s ease; }
+.bd-svc:hover { box-shadow: 0 6px 18px rgba(20, 33, 61, 0.12); }
+.bd-svc dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 16px; margin: 0; }
+.bd-svc dt { color: #a63d2f; font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 2px; }
+.bd-svc dd { margin: 0; }
+
+.bd-table { width: 100%; border-collapse: collapse; background: #fffdf8; margin: 12px 0 20px; }
+.bd-table th, .bd-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #d9cdb8; vertical-align: top; }
+.bd-table th { background: #14213d; color: #f4efe6; font-weight: normal; letter-spacing: 0.04em; }
+.bd-table tr:hover td { background: #f1e8d6; }
+.bd-table td.bd-num { white-space: nowrap; }
+
+.bd-quote { background: #14213d; color: #f4efe6; padding: 22px 24px; margin: 18px 0; }
+.bd-quote h3 { color: #f4efe6; margin-bottom: 4px; }
+.bd-quote label { display: block; margin: 12px 0 4px; color: #c8963e; font-size: 14px; letter-spacing: 0.04em; }
+.bd-quote select, .bd-quote input, .bd-form input, .bd-form textarea, .bd-track input {
+  font: inherit; padding: 7px 9px; width: 100%; max-width: 340px; box-sizing: border-box; border: 1px solid #b8a98a;
+  background: #fffdf8; color: #14213d; border-radius: 2px;
+}
+.bd-quote select:focus, .bd-quote input:focus, .bd-form input:focus, .bd-form textarea:focus, .bd-track input:focus {
+  outline: 2px solid #c8963e; outline-offset: 1px;
+}
+.bd-out { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(200, 150, 62, 0.5); font-size: 18px; }
+.bd-out .bd-amount { font-family: "Iowan Old Style", Garamond, Georgia, serif; font-size: 26px; color: #c8963e; display: block; }
+.bd-quote .bd-small { font-size: 14px; color: #d9cdb8; margin-top: 8px; }
+
+.bd-track, .bd-form { background: #fffdf8; border: 1px solid #d9cdb8; padding: 20px 22px; margin: 16px 0; max-width: 560px; }
+.bd-track label, .bd-form label { display: block; margin: 12px 0 4px; font-size: 14px; color: #6b6457; }
+.bd-track input, .bd-form input, .bd-form textarea { max-width: 100%; }
+.bd-form textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 7px 9px; border: 1px solid #b8a98a; background: #fffdf8; color: #14213d; }
+.bd-track .bd-btn, .bd-form .bd-btn { margin-top: 16px; }
+.bd-result { margin-top: 18px; }
+.bd-case { background: #14213d; color: #f4efe6; padding: 18px 22px; border-top: 4px solid #c8963e; max-width: 640px; }
+.bd-case h3 { color: #f4efe6; }
+.bd-case .bd-status { color: #c8963e; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+.bd-case .bd-update { color: #efe6d4; margin: 10px 0 0; }
+.bd-error { background: #f8e7e3; border-left: 6px solid #a63d2f; padding: 14px 18px; max-width: 640px; margin: 0; }
+
+.bd-timeline { list-style: none; padding: 0; margin: 14px 0 0; }
+.bd-timeline li { position: relative; padding: 5px 0 5px 28px; color: #6b6457; font-size: 15px; }
+.bd-timeline li::before {
+  content: ""; position: absolute; left: 0; top: 10px; width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid #c8963e; background: #f4efe6; box-sizing: border-box;
+}
+.bd-timeline li.bd-done { color: #14213d; }
+.bd-timeline li.bd-done::before { background: #c8963e; }
+.bd-timeline li.bd-now { color: #a63d2f; font-weight: bold; }
+.bd-timeline li.bd-now::before { background: #a63d2f; border-color: #a63d2f; box-shadow: 0 0 0 4px rgba(166, 61, 47, 0.2); }
+
+.bd-tour { border-left: 3px solid #c8963e; padding: 4px 0 4px 20px; margin: 26px 0; }
+.bd-tour h2 { margin-top: 0 !important; border-bottom: 0 !important; }
+
+.bd-foot { background: #14213d; color: #d9cdb8; padding: 28px 20px; font-size: 14px; border-top: 4px solid #c8963e; }
+.bd-foot-in { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.bd-foot b { color: #f4efe6; font-weight: normal; font-family: "Iowan Old Style", Garamond, Georgia, serif; font-size: 17px; }
+
+@media (max-width: 720px) {
+  .bd-hero { padding: 36px 20px 44px; }
+  .bd-hero h1 { font-size: 32px; }
+  .bd-hero::after { display: none; }
+  .bd-page h1 { font-size: 30px; }
+  .bd-grid, .bd-split, .bd-foot-in { grid-template-columns: 1fr; }
+  .bd-svc dl { grid-template-columns: 1fr; gap: 2px; }
+  .bd-svc dt { margin-top: 8px; }
+  .bd-table th, .bd-table td { padding: 8px 6px; font-size: 14px; }
+  .bd-top .bd-brand { font-size: 17px; }
+}
+<<
+html <<
+<header class="bd-top"><div class="bd-top-in">
+<a class="bd-brand" data-go="/"><span class="bd-mark"></span><span>Brindle Data Recovery</span></a>
+<nav class="bd-nav"><a data-go="/services">Services</a><a data-go="/pricing">Pricing</a><a data-go="/lab">The lab</a><a data-go="/cases">Cases</a><a data-go="/track">Track a case</a><a data-go="/about">About</a><a data-go="/careers">Careers</a><a data-go="/contact">Contact</a></nav>
+</div></header>
+<div class="bd-page">
+<section class="bd-hero"><div class="bd-hero-in">
+<p class="bd-kicker">Drive recovery in Port Baker, since 2009</p>
+<h1>Nothing is gone until we say so.</h1>
+<p class="bd-lede">We recover data from drives that clicked, died, were dropped in a lake, or were wiped by mistake. Every drive is evaluated for free. The quote comes after evaluation, and if we get no data back, there is no fee.</p>
+<p><a class="bd-btn" data-go="/contact">Send a drive in</a> &nbsp; <a class="bd-link" data-go="/pricing">See the prices</a></p>
+</div></section>
+
+<div class="bd-wrap">
+<h2>Three service levels</h2>
+<p>The level sets how fast the drive moves through the bench. It multiplies the price.</p>
+<div class="bd-grid">
+<div class="bd-card"><h3>Standard</h3><p class="bd-big">5 to 9 business days</p><p>The base price, and where most cases go.</p><p class="bd-tag">x1.0</p></div>
+<div class="bd-card"><h3>Priority</h3><p class="bd-big">2 to 4 business days</p><p>The drive goes to the front of the bench queue.</p><p class="bd-tag">x1.35</p></div>
+<div class="bd-card"><h3>Emergency</h3><p class="bd-big">24 to 48 hours</p><p>The clean room is opened for your drive, on call if it is out of hours.</p><p class="bd-tag">x1.8</p></div>
+</div>
+
+<h2>How a case goes</h2>
+<p>Each case moves through the same nine stages. The tracker on our site shows where yours is.</p>
+<ol class="bd-steps">
+<li><b>Received</b>Your drive comes in at the front desk or by courier, with the case number on the box.</li>
+<li><b>In evaluation</b>We read the label, check the symptoms and find out what is wrong with the drive.</li>
+<li><b>Quote sent</b>You get the price for the route and the service level. Nothing starts until you say yes.</li>
+<li><b>Awaiting donor</b>If the repair needs a matching donor drive, we find one and note it on the case.</li>
+<li><b>Imaging</b>We copy the drive, sector by sector, to an evidence share on our own network.</li>
+<li><b>Recovering</b>We build the files back from the image. A damaged file system can take days.</li>
+<li><b>Quality check</b>Recovered files are checked against the file list before anything goes back to you.</li>
+<li><b>Ready for return</b>Your files are on the return media or ready to collect. We mail you the news.</li>
+<li><b>Returned</b>Handed over, or delivered and signed for.</li>
+</ol>
+
+<div class="bd-alert">
+<h2>If your drive is clicking right now</h2>
+<ul>
+<li><b>Turn it off.</b> Every power-up is another pass of the heads over a damaged surface.</li>
+<li><b>Don't run recovery software on it.</b> Software can't fix a head stack, and it keeps the heads moving while they fail.</li>
+<li><b>Don't open it.</b> Dust in the platter area ruins what a clean room could have saved.</li>
+</ul>
+<p>Then call the phone line or send the drive in as it is, in padding, with its case number on the box.</p>
+</div>
+</div>
+</div>
+<footer class="bd-foot"><div class="bd-foot-in">
+<div><b>Brindle Data Recovery</b><br>Unit 4, Hollis Yard<br>22 Marrow Street, Port Baker</div>
+<div>Phone 555-0148<br>Emergency line 555-0199, answered around the clock</div>
+<div>Monday to Friday 8:00 to 18:00<br>Saturday 9:00 to 13:00<br>intake@brindledata.com</div>
+</div></footer>
+<<
+script <<
+const NAV = [['/services', 'Services'], ['/pricing', 'Pricing'], ['/lab', 'The lab'], ['/cases', 'Cases'],
+  ['/track', 'Track a case'], ['/about', 'About'], ['/careers', 'Careers'], ['/contact', 'Contact']];
+
+const wrap = (path, body) => `<header class="bd-top"><div class="bd-top-in">
+<a class="bd-brand" data-go="/"><span class="bd-mark"></span><span>Brindle Data Recovery</span></a>
+<nav class="bd-nav">${NAV.map(([p, t]) => `<a data-go="${p}"${p === path ? ' class="bd-on"' : ''}>${t}</a>`).join('')}</nav>
+</div></header>
+<div class="bd-page">${body}</div>
+<footer class="bd-foot"><div class="bd-foot-in">
+<div><b>Brindle Data Recovery</b><br>Unit 4, Hollis Yard<br>22 Marrow Street, Port Baker</div>
+<div>Phone 555-0148<br>Emergency line 555-0199, answered around the clock</div>
+<div>Monday to Friday 8:00 to 18:00<br>Saturday 9:00 to 13:00<br>intake@brindledata.com</div>
+</div></footer>`;
+
+const ROUTES = {
+  logical: [300, 700, 'Imaging bench, then software.'],
+  firmware: [450, 900, 'Terminal bench, firmware.'],
+  pcb: [400, 800, 'Electronics bench: PCB swap with ROM transfer.'],
+  heads: [900, 1900, 'Clean room. A donor drive is charged at cost on top.'],
+  motor: [900, 1900, 'Clean room. A donor drive is charged at cost on top.'],
+  flash: [500, 1500, 'SSD bench: firmware or chip-off.'],
+  raid: null,
+};
+const ROUTE_NAMES = {
+  logical: 'Logical: deleted, formatted or corrupted',
+  firmware: 'Firmware: wrong name, 0 bytes or hangs the computer',
+  pcb: 'PCB: completely dead, often after a power surge',
+  heads: 'Heads: clicks, clunks or ticks',
+  motor: 'Motor: hums but does not spin',
+  flash: 'Flash and SSD: not detected or read-only',
+  raid: 'RAID and NAS: degraded, offline or needs initializing',
+};
+const LEVELS = { standard: ['Standard', 1, 'x1.0'], priority: ['Priority', 1.35, 'x1.35'], emergency: ['Emergency', 1.8, 'x1.8'] };
+const money = (n) => '$' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+const quote = (s) => {
+  const level = LEVELS[s.level] || LEVELS.standard;
+  const m = level[1];
+  let drives = Math.floor(Number(s.drives));
+  if (!(drives >= 2)) drives = 2;
+  if (drives > 8) drives = 8;
+  if (s.route === 'raid') {
+    return `<span class="bd-amount">From ${money((1200 + 250 * drives) * m)}</span>` +
+      `For ${drives} drives at the ${level[0]} level (${level[2]}): $1,200 plus $250 a drive, times the multiplier. ` +
+      `The top of a RAID range depends on what is left in the array, so we set it after evaluation.`;
+  }
+  const r = ROUTES[s.route] || ROUTES.logical;
+  return `<span class="bd-amount">${money(r[0] * m)} to ${money(r[1] * m)}</span>` +
+    `${level[0]} level (${level[2]}). ${r[2]}`;
+};
+
+const STAGES = ['Received', 'In evaluation', 'Quote sent', 'Awaiting donor', 'Imaging', 'Recovering',
+  'Quality check', 'Ready for return', 'Returned'];
+const CASES = [
+  { no: 'BDR-2607-0286', surname: 'Adeyemi', at: 8, update: 'Returned on July 30 by courier, signed for at the door. Thank you for your patience.' },
+  { no: 'BDR-2608-0093', surname: 'Kowalczyk', at: 4, update: 'The image is 61 percent through pass 2. Head 3 has read errors, so we skip those sectors and come back to them on the last pass.' },
+  { no: 'BDR-2608-0358', surname: 'Nakamura', at: 3, update: 'We need a donor with the same model, firmware family, factory and a date within 12 weeks. Ines is checking our stock and two outside sources.' },
+  { no: 'BDR-2608-0503', surname: 'Fenwick', at: 2, update: 'Quote sent on August 28 at the Standard level. Nothing starts until you say yes.' },
+  { no: 'BDR-2608-0519', surname: 'Mbeki', at: 6, update: 'Recovered files are being checked against the file list. Two folders need a second run before the drive goes back to you.' },
+];
+const timeline = (at) => '<ol class="bd-timeline">' + STAGES.map((s, i) =>
+  `<li class="${i < at ? 'bd-done' : i === at ? 'bd-now' : ''}">${s}</li>`).join('') + '</ol>';
+
+const VIEWS = {
+  '/services': `<h1>Services</h1>
+<p class="bd-sub">Every drive is evaluated for free. The symptom picks the route, and the route picks the bench.</p>
+<div class="bd-svc"><dl>
+<dt>Logical</dt><dd>Spins up and is detected at its full size. Files were deleted, the drive was formatted, it asks to be formatted, or the folders are empty.</dd>
+<dt>What we do</dt><dd>We image the drive first, so nothing is written to the original. Then we rebuild the file system from the copy.</dd>
+<dt>Bench</dt><dd>Imaging bench, then software.</dd>
+</dl></div>
+<div class="bd-svc"><dl>
+<dt>Firmware</dt><dd>Detected under the wrong name, such as BEDROCK SAFE MODE, or as 0 bytes or a few MB. It may hang the computer when plugged in. It spins normally and quietly.</dd>
+<dt>What we do</dt><dd>We talk to the drive's firmware directly, clear the lock or repair the system area, and then image it.</dd>
+<dt>Bench</dt><dd>Terminal bench (firmware).</dd>
+</dl></div>
+<div class="bd-svc"><dl>
+<dt>PCB</dt><dd>Completely dead. It doesn't spin and makes no sound at all. Often after a power surge or the wrong power adapter. Sometimes a burnt smell.</dd>
+<dt>What we do</dt><dd>We swap in a donor board with the same PCB number and revision. The ROM chip moves from your drive's own board, because it holds that drive's adaptive data.</dd>
+<dt>Bench</dt><dd>Electronics bench.</dd>
+</dl></div>
+<div class="bd-svc"><dl>
+<dt>Heads</dt><dd>Clicks, clunks or ticks over and over. Spins up and down. Or it was dropped while running.</dd>
+<dt>What we do</dt><dd>In the clean room we swap the head stack from a donor. The donor must be the same model, firmware family and factory, with a date within 12 weeks of yours.</dd>
+<dt>Bench</dt><dd>Clean room, head stack swap.</dd>
+</dl></div>
+<div class="bd-svc"><dl>
+<dt>Motor</dt><dd>Hums or beeps but doesn't spin. The spindle is stuck or stiction holds the platters. Or it was dropped while switched off.</dd>
+<dt>What we do</dt><dd>We free the stuck spindle, or move the platters to a donor drive with the same model and factory.</dd>
+<dt>Bench</dt><dd>Clean room, platter transplant or stiction release.</dd>
+</dl></div>
+<div class="bd-svc"><dl>
+<dt>Flash</dt><dd>An SSD, memory card or flash drive that isn't detected, is read-only, or shows up as SHALE-RO 2MB.</dd>
+<dt>What we do</dt><dd>We try the controller firmware first. If that fails, we take the memory chips off the board and read them directly.</dd>
+<dt>Bench</dt><dd>SSD bench, firmware or chip-off.</dd>
+</dl></div>
+<div class="bd-svc"><dl>
+<dt>RAID</dt><dd>A NAS or array that is degraded, offline, or says it needs to be initialized. Two or more drives out.</dd>
+<dt>What we do</dt><dd>We image every member drive before anything else. Then we rebuild the array offline from those copies, so the originals are never written to again.</dd>
+<dt>Bench</dt><dd>RAID bench.</dd>
+</dl></div>
+<h2>Water, fire, or a drive that was opened</h2>
+<p>These go to the clean room first, whatever else the symptoms say. Water and heat change the parts in ways a bench test can't show, and an opened drive has to be checked under a laminar flow hood before it's powered.</p>`,
+
+  '/pricing': `<h1>Pricing</h1>
+<p class="bd-sub">Prices are for the Standard level. The Priority and Emergency columns carry their multiplier. Every drive is evaluated free, and the quote comes after evaluation.</p>
+<table class="bd-table">
+<tr><th>Route</th><th>Standard (x1.0)</th><th>Priority (x1.35)</th><th>Emergency (x1.8)</th></tr>
+<tr><td>Logical</td><td class="bd-num">$300 to $700</td><td class="bd-num">$405 to $945</td><td class="bd-num">$540 to $1,260</td></tr>
+<tr><td>Firmware</td><td class="bd-num">$450 to $900</td><td class="bd-num">$608 to $1,215</td><td class="bd-num">$810 to $1,620</td></tr>
+<tr><td>Electronics (PCB)</td><td class="bd-num">$400 to $800</td><td class="bd-num">$540 to $1,080</td><td class="bd-num">$720 to $1,440</td></tr>
+<tr><td>Heads or motor (clean room), plus a donor at cost</td><td class="bd-num">$900 to $1,900</td><td class="bd-num">$1,215 to $2,565</td><td class="bd-num">$1,620 to $3,420</td></tr>
+<tr><td>Flash and SSD</td><td class="bd-num">$500 to $1,500</td><td class="bd-num">$675 to $2,025</td><td class="bd-num">$900 to $2,700</td></tr>
+<tr><td>RAID and NAS, plus $250 for each drive</td><td class="bd-num">from $1,200</td><td class="bd-num">from $1,620</td><td class="bd-num">from $2,160</td></tr>
+</table>
+<p>The RAID line is a starting price. Each drive in the array adds $250 at Standard, and the multiplier applies to that too.</p>
+
+<h2>Quote estimator</h2>
+<p>Pick the route, the service level and, for RAID, the number of drives. The estimate uses the table above. It is not a quote.</p>
+<form class="bd-quote" data-on="quote-submit">
+<label for="bd-route">Route</label>
+<select id="bd-route" data-on="quote" data-field="route">
+<option value="logical">${ROUTE_NAMES.logical}</option>
+<option value="firmware">${ROUTE_NAMES.firmware}</option>
+<option value="pcb">${ROUTE_NAMES.pcb}</option>
+<option value="heads">${ROUTE_NAMES.heads}</option>
+<option value="motor">${ROUTE_NAMES.motor}</option>
+<option value="flash">${ROUTE_NAMES.flash}</option>
+<option value="raid">${ROUTE_NAMES.raid}</option>
+</select>
+<label for="bd-level">Service level</label>
+<select id="bd-level" data-on="quote" data-field="level">
+<option value="standard">Standard, 5 to 9 business days (x1.0)</option>
+<option value="priority">Priority, 2 to 4 business days (x1.35)</option>
+<option value="emergency">Emergency, 24 to 48 hours (x1.8)</option>
+</select>
+<label for="bd-drives">Drives in the array (RAID only)</label>
+<input id="bd-drives" type="number" min="2" max="8" value="2" data-on="quote" data-field="drives">
+<div id="bd-quote" class="bd-out">${quote({ route: 'logical', level: 'standard', drives: 2 })}</div>
+<p class="bd-small">Heads and motor cases include a donor drive at cost. A quote with the real figure follows evaluation.</p>
+</form>`,
+
+  '/lab': `<h1>The lab</h1>
+<p class="bd-sub">Four benches and an imaging room, on one floor of a converted print works in Port Baker.</p>
+<div class="bd-tour"><h2>The clean room</h2>
+<p>Head swaps and platter work happen here, under a laminar flow bench rated ISO Class 5. The air comes down through a filter in a single direction, so a particle the size of a dust mote has less chance to land on a platter than it would on a kitchen table. Tomasz runs it. He keeps a jar of dead heads on his bench, and he is happy to show it to you.</p></div>
+<div class="bd-tour"><h2>The electronics bench</h2>
+<p>Boards come off, and boards go on. This is where we swap a PCB and move the ROM chip from the patient's board to a donor's, under a microscope and with a hot-air station that isn't allowed near anything we haven't checked twice.</p></div>
+<div class="bd-tour"><h2>The SSD bench</h2>
+<p>Flash and solid-state drives, including the chip-off work on memory chips that are still good. Marcus works here, with a bench power supply and a reader that never writes to a chip it doesn't need to.</p></div>
+<div class="bd-tour"><h2>The RAID bench</h2>
+<p>Every member of an array is imaged first, one drive at a time, so the originals are never written to again. Then Hana rebuilds the array offline from those copies. Most NAS jobs end here.</p></div>
+<div class="bd-tour"><h2>The imaging room</h2>
+<p>Two Casement machines, IS-BENCH01 and IS-BENCH02, run ImageStation 6.2, our own imaging tool. It reads a drive sector by sector, logs each read to a line in a file, and writes the image to the evidence share on IS-NAS01. A job file keeps the case, the model, the sector count and the heads being skipped, so a second tech can pick up the job without asking the first one.</p>
+<p>Rafe Dunmore keeps both machines running and the network under them. If a bench goes down at night, he is the one who gets the call.</p></div>`,
+
+  '/cases': `<h1>Cases</h1>
+<p class="bd-sub">Four jobs from this year. Names and case numbers are left out. The percentages are the share of the data we got back, measured against the file list the customer gave us.</p>
+<h2>A BR4000 with a weak head stack</h2>
+<p><b>What came in.</b> A Bedrock BR4000 made in 2024 at the TAV factory. It clicked on every power-up and spun down after a few seconds. The label carried firmware BR40.SF14.</p>
+<p><b>What we did.</b> The heads route. The clean room swapped the head stack from a donor that matched on model, firmware family (BR40), factory (TAV) and a date within 12 weeks. We imaged the drive with heads 2 and 3 left out on the first pass, then came back to them on the last.</p>
+<p><b>What came back.</b> 96 percent of the files. The rest sat in sectors the drive could no longer read at all.</p>
+<p><b>How long.</b> 9 business days, Standard.</p>
+
+<h2>A Shale SH1000 stuck as SHALE-RO 2MB</h2>
+<p><b>What came in.</b> A Shale SH1000 that showed up as a 2 MB read-only device. The controller firmware, SR3, had dropped into its read-only state.</p>
+<p><b>What we did.</b> The flash route. Marcus tried the controller firmware first and it refused to leave the read-only state. We took the memory chips off the board, read them directly, and rebuilt the translation table from the raw pages.</p>
+<p><b>What came back.</b> 99 percent of the files.</p>
+<p><b>How long.</b> 4 business days, Priority.</p>
+
+<h2>A four-bay NAS of Vault VN8000s</h2>
+<p><b>What came in.</b> A four-bay home NAS with four Vault VN8000 drives. One drive had died, and the rebuild onto a spare was running when a second drive started throwing errors and dropped out. The array was offline.</p>
+<p><b>What we did.</b> The raid route. Hana imaged each of the four members before anything else, and the one that had dropped was imaged with the most retries. We rebuilt the array offline from those copies, so the failing drive was never written to again.</p>
+<p><b>What came back.</b> 94 percent of the volume. The gap was in a region both failing drives had lost before the rebuild started.</p>
+<p><b>How long.</b> 8 business days, Standard.</p>
+
+<h2>A Cobble CB2000 dropped in a lake</h2>
+<p><b>What came in.</b> A Cobble CB2000 portable drive that had been in a lake for a day before anyone thought to bring it in. It was dead, and the case was full of water.</p>
+<p><b>What we did.</b> The clean room came first, to open it and clean the platters. The disk was fine. The USB bridge board was not, and a Cobble board holds the key that encrypts the disk. A replacement board would have no key, so the original had to be repaired on the electronics bench instead of swapped.</p>
+<p><b>What came back.</b> 88 percent of the files. The water had reached one platter edge and taken a band of sectors with it.</p>
+<p><b>How long.</b> 11 business days, Standard. Most of that was waiting on a clean room slot.</p>`,
+
+  '/track': `<h1>Track a case</h1>
+<p>Enter the case number from your receipt and the surname on it. The tracker shows the stage your drive is at and the last update from the bench.</p>
+<form class="bd-track" data-on="track">
+<label for="bd-case">Case number</label>
+<input id="bd-case" name="case_no" placeholder="BDR-yymm-nnnn" required>
+<label for="bd-surname">Last name</label>
+<input id="bd-surname" name="surname" required>
+<button class="bd-btn" type="submit">Check status</button>
+</form>
+<div id="bd-result" class="bd-result"></div>`,
+
+  '/about': `<h1>About</h1>
+<p class="bd-sub">Brindle Data Recovery, Port Baker, since 2009.</p>
+<h2>The story</h2>
+<p>Odette Brindle started the lab in 2009 with one bench and a borrowed microscope, in a converted print works on Marrow Street. The presses are gone. The floor still has the drains, and the clean room was built where the ink store used to be.</p>
+<p>The rule Odette set on the first day is still the rule. We don't promise a result before we have looked at the drive. A drive is evaluated for free, a quote comes after that, and if we get nothing back there is no fee. She signs every report herself, and she still reads the first draft of every quote that goes out over $1,000.</p>
+<h2>The staff</h2>
+<table class="bd-table">
+<tr><th>Name</th><th>Role</th><th>What they do</th></tr>
+<tr><td>Odette Brindle</td><td>Founder, Lab Director</td><td>Started with one bench and a borrowed microscope. Dry and exact. Signs every report herself.</td></tr>
+<tr><td>Tomasz Wierzbicki</td><td>Head of Lab, Senior Recovery Engineer</td><td>Runs the clean room. Head swaps and platter work. Keeps a jar of dead heads on his bench.</td></tr>
+<tr><td>Ines Calloway</td><td>Intake Lead</td><td>Runs the front desk and the courier desk. Knows every case number by heart.</td></tr>
+<tr><td>Marcus Oyelaran</td><td>Recovery Technician, flash and SSD</td><td>Solder work and chip-off. Runs the SSD bench.</td></tr>
+<tr><td>Hana Kobayashi</td><td>Recovery Technician, RAID and NAS</td><td>Rebuilds arrays from whatever is left.</td></tr>
+<tr><td>Rafe Dunmore</td><td>IT and Imaging Systems</td><td>Runs the ImageStation machines and the network. Writes Contig in his spare time.</td></tr>
+</table>`,
+
+  '/careers': `<h1>Careers</h1>
+<p class="bd-sub">One open role at the moment.</p>
+<h2>Evening Imaging Technician</h2>
+<p>Imaging runs past the end of the day, and a drive that is halfway through a pass can't wait for the morning. We need one evening technician to watch the runs and step in when one needs hands on it. Evening techs check overnight imaging runs from home over Remote Display, at bench.brindledata.com, and come in to the lab when a bench needs them. The shift is Monday to Friday evenings.</p>
+<p>You will read job logs, check read counts against the sector totals, and write a short note on each run in the job file. You will also be the person who notices when a head starts reading slowly, and calls Rafe or Tomasz before the drive gets worse.</p>
+<h3>What we need</h3>
+<ul>
+<li>Comfortable on a command line, and able to read a hex dump without help.</li>
+<li>A reliable connection at home and a quiet room to work in.</li>
+<li>Patience with a bad drive. We don't rush a head that is failing.</li>
+<li>Able to keep a clean log. Every line of a run is written down.</li>
+</ul>
+<h3>Pay</h3>
+<p>$24 an hour.</p>
+<h3>Logging in</h3>
+<p>Your login will be your first initial and your surname, all lowercase (Odette's is obrindle).</p>
+<h3>How to apply</h3>
+<p>Apply by mail to <b>jobs@brindledata.com</b>. Send a short letter saying why you want the job, a CV, and two names for references. Ines reads the mail and passes it on.</p>`,
+
+  '/contact': `<h1>Contact</h1>
+<p class="bd-sub">Brindle Data Recovery, Unit 4, Hollis Yard, Port Baker.</p>
+<div class="bd-split">
+<div>
+<h2>The front desk</h2>
+<p>Phone 555-0148<br>Mail intake@brindledata.com</p>
+<p>Monday to Friday 8:00 to 18:00<br>Saturday 9:00 to 13:00</p>
+<h2>Emergency line</h2>
+<p>555-0199. It is answered around the clock, for a drive that is failing and can't wait for the morning.</p>
+<h2>Sending a drive</h2>
+<p>Bring it to the front desk, or send it by courier. Write the case number on the box, in marker, on the side that faces up. If you don't have a case number yet, leave the drive with a note of the symptoms and we will open one at the desk.</p>
+</div>
+<div>
+<h2>Send a message</h2>
+<p>Ask a question about a drive, or about a case you already have.</p>
+<form class="bd-form" data-on="contact">
+<label for="bd-name">Name</label>
+<input id="bd-name" name="name" required>
+<label for="bd-email">Email</label>
+<input id="bd-email" name="email" type="email">
+<label for="bd-caseno">Case number, if you have one</label>
+<input id="bd-caseno" name="case_no">
+<label for="bd-message">Message</label>
+<textarea id="bd-message" name="message" rows="5"></textarea>
+<button class="bd-btn" type="submit">Send message</button>
+</form>
+<div id="bd-contact-out" class="bd-result"></div>
+</div>
+</div>`,
+
+  notfound: `<h1>Not on this bench</h1>
+<p>We don't have a page at that address. The services and prices are on the main menu above, and the front desk is on 555-0148.</p>`,
+};
+
+return {
+  async render(page) {
+    let path = String(page.path || '/').replace(/\/+$/, '');
+    if (path === '') path = '/';
+    if (path === '/') return;
+
+    const view = VIEWS[path] || VIEWS.notfound;
+    await page.set({ html: wrap(path, view) });
+
+    if (path === '/pricing') {
+      const state = { route: 'logical', level: 'standard', drives: 2 };
+      page.on('change', (e) => {
+        if (e.on !== 'quote' || !e.data || !e.data.field) return;
+        state[e.data.field] = e.value;
+        page.patch('bd-quote', quote(state));
+      });
+      page.on('input', (e) => {
+        if (e.on !== 'quote' || !e.data || !e.data.field) return;
+        state[e.data.field] = e.value;
+        page.patch('bd-quote', quote(state));
+      });
+    }
+
+    page.on('submit', (e) => {
+      if (e.on === 'track') {
+        const values = e.values || {};
+        const no = String(values.case_no || '').trim().toUpperCase();
+        const surname = String(values.surname || '').trim().toLowerCase();
+        const hit = CASES.find((c) => c.no === no && c.surname.toLowerCase() === surname);
+        if (!hit) {
+          page.patch('bd-result', '<p class="bd-error">We couldn\'t find that case. Check the number on your receipt, or call the front desk.</p>');
+          return;
+        }
+        page.patch('bd-result',
+          `<div class="bd-case"><h3>${STAGES[hit.at]}</h3><div class="bd-status">Case status</div>` +
+          `${timeline(hit.at)}<p class="bd-update"><b>Last update.</b> ${hit.update}</p></div>`);
+      } else if (e.on === 'contact') {
+        page.patch('bd-contact-out', '<p>Thanks. Ines or someone on the front desk will reply within one business day.</p>');
+      }
+    });
+  },
+};
+<<

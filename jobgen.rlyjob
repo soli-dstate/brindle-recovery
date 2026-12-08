@@ -1,0 +1,148 @@
+# ---------------------------------------------------------------------------
+# jobgen.rlyjob -- Brindle Recovery's additions to the job generator (mod API 11).
+#
+# Three entries, each drawn as often as one of the game's own, from a draw of
+# its own (modding/README.md, "Generator tables"), so loading the mod doesn't
+# move any company or job the game would have made without it:
+#
+#   @boxkind bdr-backup        a company's backup host, with last night's disk
+#                              images, their recovery maps, and the passphrase
+#                              that unlocks them
+#   @casementkind bdr-imaging  the IT bench where a company reimages laptops,
+#                              running ImageStation (this mod's Casement app,
+#                              installed by cs.packages)
+#   @fixer ferrule             a buyer on the black board who wants drive images
+#                              and the keys that open them
+#
+# The text is rendered per company: {record.short}, {record.stem}, {user},
+# {home}, {token}, {passwd}, {int a b}, {deskName ROLE}, {record.people.N.full}.
+# ---------------------------------------------------------------------------
+
+# A backup host. Every night it images the file server and keeps a week of it,
+# encrypted with one passphrase that somebody wrote into the job's config
+# because the job runs at 01:00 and nobody wants to type it then.
+@boxkind bdr-backup
+sub: backup
+what: backup host
+why: It holds a full copy of every disk the company has, a week deep.
+label: the backup passphrase
+motd: {record.short} backup host. Images are encrypted. Retention 7 days.
+dir /: etc, home, srv, var
+dir /home: {user}
+dir {home}: .bash_history, backup.conf, restore-notes.txt
+dir /srv: images
+dir /srv/images: fileserver-mon.img, fileserver-mon.map, fileserver-tue.img, fileserver-tue.map, fileserver-wed.img, fileserver-wed.map
+dir /var: log
+dir /var/log: nightly.log
+dir /etc: passwd, hostname
+file {home}/backup.conf <<
+# nightly image job, runs 01:00 from cron
+SOURCE=/dev/fs01/data
+TARGET=/srv/images
+KEEP_DAYS=7
+# yes it has to be in here, the job can't ask anyone at 1am
+PASSPHRASE={token}
+<<
+file {home}/.bash_history <<
+cd /srv/images
+ls -lh
+tail -n 20 /var/log/nightly.log
+nano ~/backup.conf
+logout
+<<
+file {home}/restore-notes.txt <<
+restoring a single file:
+  1. mount the night you want, read-only
+  2. copy the file out, unmount
+  3. never restore over the live share, copy beside it
+
+if a night failed with read errors the .map says where.
++ is read, - is bad, ? is not tried. {int 2 9} bad blocks on tuesday,
+probably the old disk in bay 3. asked {record.people.0.full} for a new one.
+<<
+file /srv/images/fileserver-tue.map <<
+# Mapfile. Created by the nightly imager
+# current_pos  current_status  current_pass
+0x{int 10000000 99999999}     +               1
+#      pos        size  status
+0x00000000  0x{int 10000000 49999999}  +
+0x{int 50000000 59999999}  0x00001000  -
+0x{int 60000000 99999999}  0x{int 10000000 99999999}  +
+<<
+file /var/log/nightly.log <<
+01:00:02 start fileserver image
+01:{int 40 59}:11 wrote fileserver-wed.img
+01:{int 40 59}:12 retention: removed fileserver-{pick thu|fri|sat}.img
+01:{int 40 59}:12 done
+<<
+file /etc/passwd <<
+{passwd}
+<<
+file /etc/hostname <<
+backup
+<<
+loot.at: {home}/backup.conf
+
+
+# The IT bench. Laptops come back from leavers and get wiped and reimaged here,
+# with ImageStation. Before a laptop is wiped, its drive lock recovery key is
+# written down, in case somebody needs something off it after all.
+@casementkind bdr-imaging
+sub: imaging
+what: IT imaging workstation
+why: Every laptop in the company is wiped and rebuilt on it, and its keys are written down there first.
+label: the drive lock recovery key
+where: in a text file on the desktop, beside ImageStation's job list
+apps[]: Northlight Office
+cs.packages: imagestation
+hostname: {deskName IMAGING}
+file C:\ImageStation\Jobs\{record.stem|upper|slice:0:4}-LT{record.founded}.isj <<
+[job]
+case={record.stem|upper|slice:0:4}-LT{record.founded}
+customer={record.short} IT
+model=Strata Shale SH500
+serial=SH5{int 10000 99999}Q
+sectors=976773168
+heads=
+skip=
+passes=1
+status=Imaging
+read={int 300000000 900000000}
+bad=0
+started=Monday 08:42
+tech={user}
+note=leaver laptop, image before wipe
+<<
+file C:\ImageStation\Logs\{record.stem|upper|slice:0:4}-LT{record.founded}.log <<
+Mon 08:42:02  pass 1  head 0  LBA 0-976773167  started
+<<
+file {home}\Desktop\recovery keys.txt <<
+drive lock recovery keys -- leavers' laptops, BEFORE wipe
+(write the key here before you image, not after)
+
+{record.stem|upper|slice:0:4}-LT{record.founded}   {token}
+<<
+file {home}\Documents\reimage checklist.txt <<
+1. note the recovery key (desktop file)
+2. image the drive in ImageStation, one pass is fine for SSDs
+3. wipe, reinstall the standard image
+4. hand back to {record.people.1.full} for asset tags
+<<
+loot.at: {home}\Desktop\recovery keys.txt
+
+
+# A buyer of drive images and of the keys that open them. Patient, precise, and
+# the one most likely to check a delivery twice. Never haggles on a good image,
+# often on a key that only opens one laptop.
+@fixer ferrule
+line[]: I want the image or the key that opens it. A description of either is worth nothing to me.
+line[]: Bring it complete. I check every sector I'm sold.
+line[]: No hurry. Just be right.
+haggle: 0.15
+short: 0.2
+slow: 6
+direct: 0.1
+vanish: 0.02
+vouch[]: tinwhistle | Ferrule took a week to check my delivery and paid every coin. Slow, but straight.
+vouch[]: bitrot_ | Sold them a backup passphrase. Paid inside the day.
+scam[]: oxbow_ | Docked me 20% because "two sectors were unreadable". They were. Still stung.

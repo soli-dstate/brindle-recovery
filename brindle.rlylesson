@@ -1,0 +1,53 @@
+# ---------------------------------------------------------------------------
+# brindle.rlylesson -- Gus on the two things in this mod that need explaining:
+# Contig, the first time it opens, and the lab's intake routing, the first time
+# a routing ticket arrives.
+# ---------------------------------------------------------------------------
+
+@lesson bdr-contig
+title: Contig
+blurb: The defragmenting puzzle from Brindle's lab.
+where: game
+trigger: app.open=contig
+order: 160
+
+@step
+say: This is Contig. The row of squares is a disk, and each color is one file, broken into pieces.
+target: window contig
+missing: Open Contig again and I'll show you around.
+
+@step
+say: Click a block, then click an empty square to move it there. The plain white squares are free space.
+say[]: The X squares are bad sectors. Nothing can go on them.
+target: window contig
+missing: Open Contig again and I'll show you around.
+
+@step
+say: Get every file into one unbroken run. Fewer moves means more stars, and short moves keep the head travel down.
+target: window contig
+optional: yes
+clip: nod
+
+
+@lesson bdr-triage
+title: Routing drives at Brindle
+blurb: Which bench a drive goes to, from what its owner says.
+where: game
+trigger: career.ticket=triage
+order: 161
+
+@step
+say: A routing ticket. Each row is a drive that came in, with what its owner says happened.
+say[]: Your job is to send each one to the bench that can save it.
+
+@step
+say: Clicking or ticking means the heads: clean room. Dead quiet after a power surge means the board.
+say[]: Humming without spinning is the motor.
+
+@step
+say: Detected with the wrong name or no size is firmware. Files gone from a healthy drive is logical.
+say[]: SSDs and cards go to flash, and broken arrays go to RAID.
+
+@step
+say: It's all in the induction, and Brindle's Bench app has the same table on your phone. Get them right and QA stays off your back.
+clip: nod

@@ -1,0 +1,25 @@
+{
+  "name": "Brindle Recovery",
+  "version": "1.0.0",
+  "author": "relay",
+  "description": "Brindle Data Recovery, a drive recovery lab in Port Baker, and Strata Storage, the drive maker that keeps it busy. A day job at the lab (route drives to the right bench, match donor drives), the lab's website, a black-board job against its imaging bench, Contig (a defragmenting puzzle game), the Bench reference app for the phone, ImageStation for Casement, five Strata drives in the shops, and a backup host, an IT imaging desk and a buyer of drive images for the job generator.",
+  "repository": "https://github.com/soli-dstate/brindle-recovery",
+  "license": "MIT",
+  "mediaLicense": "MIT",
+  "api": 14,
+  "permissions": ["career.read"],
+  "scripts": ["main.js"],
+  "careers": ["brindle.rlycareer"],
+  "checkers": ["triage", "donor"],
+  "packages": ["contig.rlyapp", "bench.rlyappmobile", "imagestation.rlyappcase"],
+  "jobs": ["jobgen.rlyjob", "brindle.rlyjob"],
+  "sites": ["brindledata.com.rlyweb"],
+  "parts": [
+    "parts/storage/strata-bedrock-br4000.rlypart",
+    "parts/storage/strata-bedrock-br8000.rlypart",
+    "parts/storage/strata-vault-vn8000.rlypart",
+    "parts/storage/strata-shale-sh1000.rlypart",
+    "parts/storage/strata-flint-fl2000.rlypart"
+  ],
+  "lessons": ["brindle.rlylesson"]
+}

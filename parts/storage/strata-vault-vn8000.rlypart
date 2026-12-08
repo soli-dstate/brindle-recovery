@@ -1,0 +1,37 @@
+@part strata-vault-vn8000
+kind: storage
+name: Strata Vault VN8000 8TB NAS
+price: 159.00
+real: 215-245
+blurb <<
+Made for the NAS box, for the drive that stays on all day in a bay with other
+drives. Conventional recording, so a rebuild writes at full speed, and it is
+rated for 24/7 running. Most NAS builders buy them in pairs or fours, so
+every bay matches.
+<<
+
+[specs]
+Capacity: 8 TB
+Interface: SATA 6Gb/s
+Spindle: 5,400 rpm class
+Recording: CMR
+Cache: 256 MB
+Workload: 180 TB/year
+Rated for: 24/7 operation
+Draw: 6.2 W
+Warranty: 3 years
+
+[drive]
+iface: sata
+model: Strata Vault VN8000 HDD
+size: 8.0 TB
+rpm: 5400
+watts: 6.2
+
+[offer corvid]
+
+[offer rackyard]
+price: 99.00
+cond: worn
+stock: 6
+note: Pulled from a NAS enclosure, wiped to standard

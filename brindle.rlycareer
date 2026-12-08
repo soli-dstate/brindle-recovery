@@ -1,0 +1,569 @@
+# ---------------------------------------------------------------------------
+# brindle.rlycareer -- Brindle Data Recovery, a drive recovery lab in Port Baker.
+#
+# An on-site job at a bench, not a service desk. The two tickets that matter
+# are graded by this mod's own checkers in main.js:
+#
+#   bdr-triage  a batch of drives from intake, each with what its owner said
+#               happened. The player routes each one to a bench (logical,
+#               firmware, pcb, heads, motor, flash, raid).
+#   bdr-donor   a patient drive that needs heads or a board, and a shelf of
+#               candidate donors. The player marks which can be used.
+#
+# The rules for both are in the induction (@training bdr-induction), on the
+# lab's site (brindledata.com/services) and in the Bench phone app. They're the
+# same rules as notes/world.md, which is where to change them first.
+#
+# Ids are prefixed bdr- because career ids are global.
+# ---------------------------------------------------------------------------
+
+@employer brindle
+name: Brindle Data Recovery
+short: Brindle
+domain: brindledata.com
+sector: Data recovery
+city: Port Baker
+accent: #14213d
+mark: disk
+tagline: Nothing is gone until we say so
+blurb <<
+Brindle has recovered data from failed drives since 2009, out of a converted
+print works on Marrow Street: a clean room, an electronics bench, an SSD bench
+and two imaging stations. Six people and a lot of dead drives.
+<<
+onsite: yes
+days: mon tue wed thu fri
+parttime: mon wed fri
+start: 08:00
+end: 16:00
+probation: 30
+review: 60
+qa: 0.25
+qa.probation: 0.4
+sla: 120
+notes: 30
+withholding: 0.2
+payday: fri
+period: 14
+holidays[]: newyear, memorial, independence, labor, thanksgiving, christmas
+holidays.pay: yes
+rehire: 60
+wait: 2
+hire.heat: 60
+hire.rep[]: burned
+clients: 3
+tenant: Brindle
+channels[]: general, lab, intake
+ladder: bdr-intake
+host[]: mail.brindledata.com | 198.51.100.148 | 25/tcp | Postfix smtpd 3.8.4 -- STARTTLS offered | mail, smtp, brindle
+eotm: 20.00
+overtime: sat
+overtime.rate: 1.5
+
+# --- the ladder --------------------------------------------------------------
+
+@grade bdr-intake
+employer: brindle
+title: Intake Technician
+wage: 18.50
+tickets: 12
+types[]: bdr-triage, bdr-release, bdr-phish, bdr-power
+next: bdr-tech
+promote.qa: 0.85
+promote.breaches: 4
+promote.attendance: 0.95
+blurb <<
+The front of the lab. Every drive that comes in goes through you: you log it,
+read what its owner says happened, and send it to the bench that can save it.
+On site in Port Baker, Monday to Friday, eight to four.
+<<
+
+@grade bdr-tech
+employer: brindle
+title: Recovery Technician
+wage: 22.00
+tickets: 13
+types[]: bdr-triage, bdr-donor, bdr-release, bdr-phish
+next: bdr-senior
+promote.qa: 0.88
+promote.breaches: 3
+promote.attendance: 0.95
+
+@grade bdr-senior
+employer: brindle
+title: Senior Recovery Engineer
+wage: 33.00
+tickets: 14
+types[]: bdr-donor, bdr-triage, bdr-phish
+allowance: 300.00
+
+# --- the people --------------------------------------------------------------
+
+@staff bdr-tomasz
+employer: brindle
+role: manager
+name: Tomasz Wierzbicki
+title: Head of Lab
+sex: man
+voice <<
+You are Tomasz Wierzbicki, Head of Lab at Brindle Data Recovery, a small drive
+recovery lab in Port Baker. You are messaging one of your technicians on the
+lab's chat, usually with gloves half off, from the clean room door. You have
+swapped more head stacks than anyone in the city and keep the dead ones in a
+jar on your bench. You are calm, exact and a little dry. You care about three
+things: a clicking drive never gets powered on twice, a donor is matched
+properly, and nobody promises a customer their data before it's on the
+evidence share. Short plain messages, normal capitalization, no emoji. One to
+three sentences.
+<<
+say.reply[]: Fine. Write it on the case sheet so I see it.
+say.reply[]: Okay. If it clicks, it stays off. That's the whole rule.
+say.reply[]: Ask Hana, she's got the RAID bench today.
+say.reply[]: Sounds right. Check the site code on the donor before you check anything else.
+say.reply[]: I'm in the clean room until two. Short answers.
+say.hello[]: Morning. Intake's open and there are boxes from last night. Log them before you touch them.
+say.late[]: You were late in. The courier doesn't wait, and Ines covered for you.
+say.noshow[]: You weren't in yesterday and nobody knew. Ring the front desk next time.
+say.verbal[]: A word: your timekeeping's slipped, and two of your routings went to the wrong bench. That's the friendly version.
+say.written[]: Odette's putting the last two weeks in writing. We'll go through it Thursday.
+say.pip[]: You're on an improvement plan. The targets are in your mail. I want you through it.
+say.promoted[]: Congratulations. New work from tomorrow. Don't let it go to your head stack.
+say.review[]: Your review's in your mail. Steady work. Keep it that way.
+say.qa[]: Odette pulled one of yours. It's on the scorecard, read why.
+say.incident[]: Stop what you're doing and read Rafe's mail. One of your tickets is a problem.
+say.payday[]: Payslips are out.
+say.timesheet[]: No timesheet from you. Payroll can't pay hours they haven't got.
+say.overtime[]: Thanks for the Saturday. It's the backlog and the radio.
+say.unpaid[]: You've a catch-up Saturday for the backlog. Unpaid while the warning's open. That's policy.
+say.parttime[]: Mondays, Wednesdays and Fridays from next week. I'll move the 1:1.
+say.fulltime[]: Back to five days from next week. Good.
+say.interview[]: Okay. Thanks.
+say.interview[]: Right.
+say.probe[]: A bit more than that.
+
+@staff bdr-hana
+employer: brindle
+role: coworker
+name: Hana Kobayashi
+title: Recovery Technician, RAID and NAS
+sex: woman
+live: yes
+voice <<
+You are Hana Kobayashi, a recovery technician at Brindle Data Recovery, a small
+drive recovery lab. You run the RAID bench and rebuild arrays from whatever is
+left of them. You are messaging the coworker on the next bench. You are friendly,
+quick and slightly sardonic about home NAS boxes. Casual, lowercase is fine, one
+or two sentences.
+<<
+say.reply[]: ha. welcome to the bench
+say.reply[]: if it's a nas and two drives are out, it's mine. send it over
+say.reply[]: never let a customer rebuild their own array. that's how the second drive dies
+say.reply[]: no idea, ask tomasz
+say.reply[]: the kettle's fixed. rafe did something to it with a multimeter
+
+@staff bdr-marcus
+employer: brindle
+role: coworker
+name: Marcus Oyelaran
+title: Recovery Technician, flash and SSD
+sex: man
+live: yes
+voice <<
+You are Marcus Oyelaran, a recovery technician at Brindle Data Recovery. You do
+the soldering, the chip-off work and everything on the SSD bench. You are
+messaging a coworker on the lab's chat. You are easygoing and precise, and you
+talk about flash memory the way other people talk about sports. Casual, one or
+two sentences.
+<<
+say.reply[]: if it says SHALE-RO 2MB it's mine, don't image it
+say.reply[]: phones and cards to me, drives to tomasz
+say.reply[]: no promises on a cobble, the key's on the board
+say.reply[]: give me ten minutes, I've got a chip on the hot plate
+
+@staff bdr-ines
+employer: brindle
+role: coworker
+name: Ines Calloway
+title: Intake Lead
+sex: woman
+
+@staff bdr-odette
+employer: brindle
+role: hr
+name: Odette Brindle
+title: Founder and Lab Director
+sex: woman
+voice <<
+You are Odette Brindle, who founded Brindle Data Recovery in 2009 and still
+signs every report it sends. You handle the people side of the lab yourself.
+You are dry, exact and kind in a way that never wastes a word. Short plain
+sentences, no emoji, one or two at most.
+<<
+say.fired[]: Thank you for coming in. I'm sorry, but we're ending your employment with Brindle, effective today.
+say.fired[]: Leave your fob with Ines on the way out. Your final pay comes on the next payday as usual.
+say.interview[]: Thank you.
+say.probe[]: Go on.
+
+@staff bdr-rafe
+employer: brindle
+role: security
+name: Rafe Dunmore
+title: IT and Imaging Systems
+sex: man
+say.incident[]: Data from one of our cases went to someone who wasn't the customer. I've pulled the release and I'm going through what was sent.
+
+# --- the work ----------------------------------------------------------------
+
+@ticket bdr-triage
+employer: brindle
+name: Intake routing
+checker: triage
+check.rows: 4
+sla: 120
+weight: 5
+label.logical: Logical
+label.firmware: Firmware
+label.pcb: Electronics (PCB)
+label.heads: Clean room: heads
+label.motor: Clean room: motor
+label.flash: Flash and SSD
+label.raid: RAID
+subject[]: Intake batch {batch}: route these
+subject[]: {count} drives in from last night's courier
+subject[]: Front desk: {count} new cases to route
+body[] <<
+{count} drives came in for {client.short}'s people. The case sheets have what
+each owner told us. Send each one to the bench that can save it. A drive that
+clicks or was dropped while running goes to the clean room and stays off until
+it gets there.
+<<
+body[] <<
+Batch {batch} from the front desk. Ines wrote down what the customers said,
+word for word. Route each case.
+<<
+rebuke[]: One or more went to the wrong bench: {given}, when it should have been {expected}. Read the symptom again against the routing table in the induction.
+rebuke[]: Wrong bench. A clicking drive is heads, a dead quiet one is the board, a humming one is the motor.
+
+@ticket bdr-donor
+employer: brindle
+name: Donor match
+checker: donor
+sla: 150
+weight: 4
+label.use: Use it
+label.reject: Reject
+subject[]: Donor for {patient.case}: {patient.model} needs {need}
+subject[]: Find {need} for {patient.case}
+body[] <<
+{patient.case} is a Strata {patient.model} that needs {need}. Its label:
+
+  Firmware {patient.firmware}   PCB {patient.pcb}
+  Site {patient.site}   Date {patient.date}
+
+These are on the donor shelf. Mark each one you could use and reject the rest.
+<<
+body.heads[] <<
+{patient.case} is a Strata {patient.model} that clicks: it needs a head stack.
+Its label:
+
+  Firmware {patient.firmware}   PCB {patient.pcb}
+  Site {patient.site}   Date {patient.date}
+
+Check the shelf. Heads have to match on model, firmware family and site, and
+be within twelve weeks of the patient's date.
+<<
+body.pcb[] <<
+{patient.case} is a Strata {patient.model} that's dead quiet: it needs a board.
+Its label:
+
+  Firmware {patient.firmware}   PCB {patient.pcb}
+  Site {patient.site}   Date {patient.date}
+
+Check the shelf. A board has to match on model and PCB number and revision.
+The ROM chip comes across from the patient's board either way.
+<<
+rebuke.heads[]: Wrong donor. For heads, the model, the firmware family before the dot and the site all have to match, and the dates can't be more than twelve weeks apart.
+rebuke.pcb[]: Wrong donor. For a board, the model and the full PCB number with its revision have to match. Site and date don't matter.
+
+@ticket bdr-release
+employer: brindle
+name: Release of data
+checker: directory
+check.mode: callback
+check.fake: 0.4
+weight: 3
+label.approve: Release it
+label.deny: Hold it
+subject[]: Release recovered data for {who.full}
+subject[]: Data ready: who collects for {client.short}?
+subject[]: Courier the recovery to a new address for {who.first}
+body[] <<
+The recovery for {who.full} at {client.short} is through quality check. They've
+asked for the recovered copy to go out, and gave a callback number of
+{claim.phone}. Before anything leaves the building, ring the number in their
+company's directory and make sure it's them.
+<<
+body.fake[] <<
+Someone saying they're {who.full} at {client.short} wants their recovered drive
+released today. They say their number has changed and gave {claim.phone}. Check
+it against the directory before anything leaves.
+<<
+rebuke.fake[]: The number didn't match the directory. Recovered data only goes to the person the directory says is the customer.
+rebuke.real[]: That was the real customer, on the number in the directory. They'll have to call again.
+
+@ticket bdr-phish
+employer: brindle
+name: Reported mail
+checker: dns
+sla: 90
+weight: 3
+label.phish: Phishing: block it and warn the lab
+label.spam: Spam: junk it
+label.legit: Legitimate: tell them it's fine
+subject[]: Is this real? "{mail.subject}"
+subject[]: Reported: {mail.subject}
+body[] <<
+{who.first} at {client.short} forwarded this. We get a lot of fake courier and
+invoice mail at the front desk. Triage it.
+<<
+evidence[] <<
+From:        {mail.name} <{mail.from}>
+To:          {who.local}@{client.domain}
+Subject:     {mail.subject}
+Return-Path: <{mail.from}>
+
+{mail.text}
+<<
+rebuke.phish[]: The sender's domain was a lookalike, or didn't resolve. That's phishing.
+rebuke.spam[]: A real company's marketing. Junk it, nothing to block.
+rebuke.legit[]: It came from the company's own domain. It was genuine.
+
+@ticket bdr-power
+employer: brindle
+name: Customer on the phone
+checker: literal
+answers[]: Tell them to turn it off and bring it in, Walk them through running recovery software, Tell them to put it in the freezer, Tell them to open it and look
+answer: Tell them to turn it off and bring it in
+weight: 2
+subject[]: {who.first} is on the phone: their drive is {pick clicking|ticking|making a grinding noise}
+subject[]: Caller asks what to do with a {pick clicking|beeping|noisy} drive
+body[] <<
+{who.full} at {client.short} says their drive started {pick clicking|ticking|making a noise}
+{pick this morning|after a power cut|when the laptop fell off the desk} and they've
+{pick restarted it three times|been trying to copy files off it|found some recovery software online}.
+What do you tell them?
+<<
+rebuke[]: Every spin-up on a damaged drive scrapes the platters. Off, and in to us. Nothing else.
+
+# --- chatter -----------------------------------------------------------------
+
+@chatter bdr-general-backlog
+employer: brindle
+channel: general
+when: backlog
+line[]: bdr-hana | whoever left a nas on the raid bench with a sticky note saying "urgent": they're all urgent
+line[]: bdr-marcus | Hot plate's on. Don't touch the board on the left, it's somebody's wedding photos
+line[]: bdr-tomasz | Clean room filters get changed Thursday. Nothing goes in after twelve.
+line[]: bdr-ines | Courier's at three today, not four.
+line[]: bdr-hana | someone ate my yogurt. it had a case number on it. BDR-YOGURT
+line[]: bdr-marcus | Rafe's high score on level 9 is a lie, I watched him undo
+
+@chatter bdr-lab-daily
+employer: brindle
+channel: lab
+when: daily
+at: 10:30
+chance: 0.6
+line[]: bdr-tomasz | Another BR4000 from TAV. That's four this week.
+line[]: bdr-marcus | Shale firmware update is out. Doesn't fix the read-only bug. Of course.
+line[]: bdr-hana | four-bay nas, two drives out, customer "tried a rebuild". we'll see
+line[]: bdr-tomasz | Donor shelf's low on BR2000s. Ines, can you put the ask out?
+line[]: bdr-marcus | Got 98% off a phone that went through a washing machine. Best day of the week.
+
+@chatter bdr-intake-daily
+employer: brindle
+channel: intake
+when: daily
+at: 14:10
+chance: 0.5
+line[]: bdr-ines | Reminder: case number on the box, the bag AND the sheet. All three.
+line[]: bdr-ines | Customer at the desk asking if we can "just look at it quickly". The answer is the free evaluation.
+line[]: bdr-ines | If someone calls about their own case, it's their directory number or nothing.
+
+@chatter bdr-hired
+employer: brindle
+channel: general
+when: event
+on: hired
+line[]: bdr-tomasz | Say hello to {me.first}, who's starting on intake.
+line[]: bdr-hana | hi {me.first}. don't plug in anything that clicks
+line[]: bdr-marcus | Welcome. The kettle is shared, the hot plate is not.
+
+@chatter bdr-payday
+employer: brindle
+channel: general
+when: event
+on: payday
+line[]: bdr-ines | Payslips are in your mail.
+
+@chatter bdr-friday
+employer: brindle
+channel: general
+when: event
+on: friday
+line[]: bdr-marcus | Contig tournament at lunch. Rafe's not allowed to play his own levels.
+line[]: bdr-hana | weekend. nobody bring me a nas
+
+@chatter bdr-promoted
+employer: brindle
+channel: general
+when: event
+on: promoted
+line[]: bdr-tomasz | {me.first}'s moving up. Congratulations.
+line[]: bdr-marcus | Nice one.
+
+@chatter bdr-fired
+employer: brindle
+channel: general
+when: event
+on: fired
+line[]: bdr-ines | {me.first}'s bench is free from Monday.
+
+@chatter bdr-resigned
+employer: brindle
+channel: general
+when: event
+on: resigned
+line[]: bdr-tomasz | {me.first} is leaving us. Thanks for the work.
+
+@chatter bdr-eotm
+employer: brindle
+channel: general
+when: event
+on: eotm
+line[]: bdr-odette | Employee of the month for {month} is {winner}. Thank you.
+
+@chatter bdr-eotm-other
+employer: brindle
+channel: general
+when: event
+on: eotm-other
+line[]: bdr-odette | Employee of the month for {month} is {winner}. Thank you.
+
+# --- meetings ----------------------------------------------------------------
+
+@meeting bdr-standup
+employer: brindle
+name: Morning board
+kind: standup
+days: mon tue wed thu fri
+at: 08:15
+length: 15
+attend[]: bdr-tomasz, bdr-hana, bdr-marcus, bdr-ines
+counts: yes
+line[]: bdr-tomasz | Morning. The board. What's stuck?
+line[]: bdr-hana | array from Tuesday is imaging, member three of four. done by tonight
+line[]: bdr-marcus | Two SSDs waiting on a firmware loader, one phone on the hot plate.
+line[]: bdr-ines | Six in from the courier, three walk-ins expected.
+line[]: bdr-tomasz | Clean room's mine until two. Thanks.
+
+@meeting bdr-one-on-one
+employer: brindle
+name: 1:1 with Tomasz
+kind: one-on-one
+days: thu
+at: 15:00
+length: 30
+attend[]: bdr-tomasz
+counts: yes
+line[]: bdr-tomasz | Sit. How's the week been?
+line[]: bdr-tomasz | Your numbers. Let's look.
+line[]: bdr-tomasz | Anything you need from me? Okay. Same time next week.
+
+@meeting bdr-interview
+employer: brindle
+name: Interview: Intake Technician
+kind: interview
+days: mon tue wed thu fri
+at: 13:00
+length: 30
+attend[]: bdr-tomasz, bdr-odette
+counts: no
+line[]: bdr-odette | Hello {me.first}. I'm Odette, I run the lab. This is Tomasz, who runs the benches.
+line[]: bdr-tomasz | Hello. A few questions. It won't take long.
+ask[]: bdr-tomasz | Tell us about yourself, and why a recovery lab.
+ask[]: bdr-tomasz | A customer walks in with a drive that clicks. They say they've already tried restarting it a few times. What do you tell them?
+ask[]: bdr-tomasz | Someone rings and says they're picking up their brother's recovered drive, and he's said it's fine. What do you do?
+ask[]: bdr-odette | The job's on site, eight to four, Monday to Friday, with a standup at quarter past eight. Does that work?
+ask[]: bdr-odette | Last one. Tell me about something you broke, and what you did next.
+close[]: bdr-tomasz | That's me. Thanks.
+close[]: bdr-odette | We'll do the usual background check and you'll hear by mail tomorrow morning.
+
+# --- training ----------------------------------------------------------------
+
+@training bdr-induction
+employer: brindle
+name: Brindle Lab Induction
+due: hire
+pass: 0.8
+page[] <<
+Welcome to Brindle. Before you route your first drive, read this. It takes
+about ten minutes and it's scored.
+
+Every drive that comes in is somebody's only copy of something. The first
+thing that goes wrong in recovery is nearly always a person, not a drive: a
+clicking drive powered on again, a donor that "looked close enough", a
+recovery handed to whoever asked for it.
+<<
+page[] <<
+ROUTING A DRIVE
+
+Read what the owner said happened, then send it to one bench:
+
+  Logical   detected at its full size, spins normally; files deleted,
+            drive formatted, folders empty
+  Firmware  detected under the wrong name (BEDROCK SAFE MODE), as 0 bytes
+            or a few MB, or hangs the computer; spins quietly
+  PCB       dead: no spin, no sound, often after a surge or the wrong
+            power adapter; maybe a burnt smell
+  Heads     clicks, clunks or ticks; spins up and down; dropped while
+            running
+  Motor     hums or beeps but doesn't spin; dropped while off
+  Flash     an SSD, card or stick not detected, read-only, or showing
+            as SHALE-RO 2MB
+  RAID      a NAS or array degraded, offline or "needs initializing"
+
+Water, fire, or a drive somebody opened: the clean room first.
+<<
+page[] <<
+DONORS
+
+A donor gives a patient drive its parts. What has to match:
+
+  Heads   same model, same firmware family (the part before the dot:
+          BR40 in BR40.SF14), same site, and dates within 12 weeks.
+          The date is yyww: 2424 is the 24th week of 2024.
+  PCB     same model, same PCB number and revision. The ROM chip moves
+          from the patient's board to the donor's, every time.
+  Motor   same model, same site.
+
+Never swap a board on a Cobble. The key that unlocks the disk is on its
+board.
+<<
+page[] <<
+RELEASING DATA
+
+Recovered data goes to the customer and nobody else. Ring back on the number
+in their company's directory, not the one they give you. A new phone, a
+brother, a lawyer and a courier who "just needs the code" are the four we
+hear most.
+
+YOUR NOTES
+
+Close every ticket with what you checked. Odette reads a sample every night.
+<<
+quiz[]: A drive clicks when it's powered on. Where does it go? | The clean room, for heads | The firmware bench | Logical recovery
+quiz[]: A drive is completely silent after a power surge. Where does it go? | The electronics bench, for a PCB | The clean room, for heads | Logical recovery
+quiz[]: Patient BR40.SF14 from site TAV, dated 2424. A heads donor dated 2431 from SER is: | No good, the site's different | Fine, it's the same firmware | Fine, it's within 12 weeks
+quiz[]: When you swap a PCB, the ROM chip: | Moves from the patient's board to the donor's | Stays on the donor's board | Is thrown away
+quiz[]: A caller wants a recovery released and gives a new phone number. You: | Call the number in the directory | Call the new number | Release it, they knew the case number

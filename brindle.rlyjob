@@ -1,0 +1,198 @@
+# ---------------------------------------------------------------------------
+# brindle.rlyjob -- Brindle Data Recovery's imaging bench, IS-BENCH02.
+#
+# The lab images every drive that comes in before anyone works on it, on two
+# Casement machines running ImageStation (this mod's imagestation.rlyappcase).
+# The evening tech checks the runs from home over Remote Display, so one bench
+# answers on the internet. The lab's own site says where, and how its logins
+# are made, and the man who runs the benches reused a password on a recovery
+# techs' forum that leaked.
+#
+# The job teaches reading a company's own site for the two facts it shouldn't
+# publish: a host and a login scheme. Every fact, and where a player finds it:
+#
+#   bench.brindledata.com   brindledata.com/careers (the evening tech ad)
+#   Rafe Dunmore            brindledata.com/about (IT and Imaging Systems), and
+#                           brindledata.com/lab (keeps the imaging machines running)
+#   rdunmore                brindledata.com/careers ("first initial and your
+#                           surname, all lowercase (Odette's is obrindle)")
+#   Contig2019!             cracked from the Headstack dump (rafe.dunmore@)
+#   BDR-2608-0417           C:\ImageStation\Jobs on the bench, in ImageStation,
+#                           imgstat or Get-ImageJob
+#
+# Its buyer is ferrule, the drive-image buyer from this mod's jobgen.rlyjob,
+# which mod.json lists first so ferrule exists when this file is read.
+# ---------------------------------------------------------------------------
+
+# --- the breach --------------------------------------------------------------
+
+@dump headstack
+name: Headstack recovery forum
+file: headstack-members.sql
+algo: md5
+rec[]: rafe.dunmore@brindledata.com = 4387447340350b6d = Contig2019!
+rec[]: platterpan@mailbox.example = ed9a61c9b9c5e1b6 = platters4ever
+rec[]: h.ott@stackyard.example = c8f7e216579b7bd8 = raid5isnotbackup
+rec[]: admin@headstack.example = 48fe53794a300f58 =
+
+
+# --- the bench ---------------------------------------------------------------
+
+@target bench.brindledata.com
+ip: 198.51.100.149
+org: Brindle Data Recovery
+os: casement
+auth: password
+port[]: 3389 ms-wbt-server | Casement Remote Display 12.0 (CredSSP/TLS)
+user[]: rdunmore = Contig2019!
+cs.edition: pro
+cs.hostname: IS-BENCH02
+cs.owner: Rafe Dunmore
+cs.org: Brindle Data Recovery
+cs.cpu: Aureus C4-2400 Quad-Core Processor
+cs.cores: 4
+cs.ramMB: 16384
+cs.diskGB: 953
+cs.apps: Northlight Office
+cs.packages: imagestation
+account[]: rdunmore = Rafe Dunmore ; admin
+account[]: hkobayashi = Hana Kobayashi
+cs.sticky[]: rdunmore | evening checks: imgstat, then the log for anything over 1000 bad | yellow | open
+
+file C:\ImageStation\Jobs\BDR-2608-0417.isj <<
+[job]
+case=BDR-2608-0417
+customer=Harwick Family Trust
+model=BR4000
+serial=ZB41K7Q2
+sectors=7814037168
+heads=0,1,2,3
+skip=2,3
+passes=3
+status=Imaging
+read=6120344064
+bad=1866
+started=2026-08-24 09:14
+tech=hana.kobayashi
+note=heads 2 and 3 weak, imaging 0 and 1 first
+<<
+file C:\ImageStation\Jobs\BDR-2608-0388.isj <<
+[job]
+case=BDR-2608-0388
+customer=Pell & Noakes Architects
+model=VN8000
+serial=VN8C22M4
+sectors=15628053168
+heads=0,1,2,3,4,5
+skip=
+passes=2
+status=Quality check
+read=15628053168
+bad=12
+started=2026-08-20 16:40
+tech=hana.kobayashi
+note=member 3 of 4, the one that died during their rebuild
+<<
+file C:\ImageStation\Jobs\BDR-2608-0452.isj <<
+[job]
+case=BDR-2608-0452
+customer=G. Ferraro
+model=BR2000
+serial=ZA20H9T1
+sectors=3907029168
+heads=0,1
+skip=
+passes=1
+status=Imaging
+read=1204442112
+bad=0
+started=2026-08-27 11:05
+tech=rafe.dunmore
+note=logical only, formatted by mistake. one pass
+<<
+file C:\ImageStation\Logs\BDR-2608-0417.log <<
+2026-08-24 09:14:02  pass 1  head 0  LBA 0-1953509291  ok
+2026-08-24 13:52:40  pass 1  head 1  LBA 1953509292-3907018583  ok
+2026-08-25 08:30:11  pass 2  head 0  LBA 3907018584-5860527875  ok, 1204 bad
+2026-08-25 19:02:57  pass 2  head 1  LBA 5860527876-6120344063  ok, 662 bad
+2026-08-26 07:45:00  held: heads 2 and 3 skipped, waiting for Tomasz
+<<
+file C:\Users\rdunmore\Desktop\bench notes.txt <<
+IS-BENCH02
+- evening checks: open ImageStation, or imgstat in a prompt
+- the Harwick drive (0417) stays on this bench until Tomasz has a donor for
+  heads 2 and 3. Do not stop it. Do not let anyone "just have a look".
+- evidence share is \\IS-NAS01\evidence, mapped as E: on the lab side only
+<<
+
+loot: answer=BDR-2608-0417 | BDR 2608 0417 | BDR26080417 ; at=C:\ImageStation\Jobs\BDR-2608-0417.isj ; label=the Harwick case number
+
+
+# --- the job -----------------------------------------------------------------
+
+# black 4. A three-step job: the site gives the host and the login scheme, the
+# dump gives the password, and the bench gives the case number. Easier than
+# Saltmarsh (no NLA, no rotation to work out), harder than a one-step desk job,
+# since the account is built from two pages and the box's answer is in an app
+# the player has to find on it.
+@contract bdr-harwick
+track: black
+ord: 4
+title: Find the Harwick drive at Brindle Data Recovery
+client: ferrule
+pay: 1450000
+realpay: 2100000
+cur: umb
+rep: -10
+heat: 15
+posted: 40
+proof: the case number matches the lab's own system
+fresh: 48
+dies: 168
+brief <<
+A drive belonging to the Harwick Family Trust is being recovered at Brindle Data Recovery in Port Baker (brindledata.com). I want its case number from the lab's own imaging system, so the copy I'm offered can be checked against it. The lab images everything on two Casement benches. One of them is on the internet. Their site is more helpful than it should be.
+<<
+
+@step bench
+title: Find the bench
+brief <<
+The lab's evening staff check on the imaging runs from home. Find the address they use.
+<<
+answers[]: bench.brindledata.com
+wrong <<
+Not that. Read what the lab tells the people it's trying to hire.
+<<
+easy <<
+Open brindledata.com in the browser and read the Careers page. The evening job ad says where the benches are reached from home.
+<<
+
+@step account
+title: Find the login
+brief <<
+Whoever runs the imaging machines will have an account on that bench. What's their login?
+<<
+answers[]: rdunmore
+wrong <<
+Find out who looks after the imaging machines, then how the lab makes its logins. Both are on the lab's site.
+<<
+easy <<
+The About page on brindledata.com lists who runs IT and Imaging Systems. The Careers page says how logins are made: first initial and surname, lowercase.
+<<
+
+@step case
+title: The Harwick case
+target: bench.brindledata.com
+dump: headstack
+brief <<
+He's a member of Headstack, the recovery techs' forum, and its member table leaked. Get onto the bench as him and bring me the Harwick drive's case number.
+<<
+answers[]: BDR-2608-0417
+answers[]: BDR 2608 0417
+answers[]: BDR26080417
+answers[]: 2608-0417
+wrong <<
+That isn't the Harwick case. Sign in on the bench with Shrike and look at what ImageStation is working on.
+<<
+easy <<
+Pull the Headstack dump from Hollowvault and crack rafe.dunmore's password. Sign in to bench.brindledata.com with Shrike as rdunmore. Open ImageStation (or run imgstat in a command prompt) and find the Harwick Family Trust's job.
+<<

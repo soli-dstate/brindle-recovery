@@ -1,0 +1,553 @@
+# bench.rlyappmobile -- Bench, Brindle Data Recovery's pocket reference, from Plaza.
+#
+# What the technicians carry: the Strata families and how to read a label, the
+# triage routes for a drive that came in wrong, what each SMART attribute is
+# telling you, which donor can give which part, and how long an image takes.
+# Five tabs along the bottom.
+#
+# It runs in the mod's sandbox (mod.json's `packages`), so it draws by handing
+# the phone markup as text (screen.set) and hears taps and typing as events from
+# elements marked data-on. The calculators keep what was typed on the app's
+# object (this.f), not in the save, and redraw only their result (screen.patch),
+# so the field being typed in keeps the keyboard.
+#
+# Donor rules and the time calculator are plain functions in MATH, so a test
+# can pull them out of this file and run them without the phone.
+#
+# Colors: ink navy for the tile and the type, brass for the small headings,
+# paper for the cards. Oxide red for the stop verdicts.
+
+@app bench
+name: Bench
+icon: bench.svg
+color: #14213d
+installed: optional
+kind: app
+dev: Brindle Data Recovery
+genre: Reference
+rating: 4.6
+installs: 2K+
+size: 9
+tag: The lab's pocket reference. Drives, symptoms, SMART, donors, imaging time.
+about <<
+Bench is the pocket reference the technicians at Brindle Data Recovery keep on the
+bench. It has the Strata drive families and how to read a label, the triage routes
+for a drive that came in wrong, what each SMART attribute means and what to do about
+it, which donor drive can give which part, and how long an image will take. Free to
+install. Nothing is gone until we say so.
+<<
+
+css <<
+.bn { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 14px; }
+.bnch-card {
+  background: #f4efe6; color: #14213d; border-radius: 14px;
+  padding: 11px 13px; font-size: 13px; line-height: 1.42;
+}
+.bnch-card h4 { margin: 0 0 3px; font-size: 15px; font-weight: 600; }
+.bnch-card p { margin: 0 0 6px; }
+.bnch-card p:last-child { margin-bottom: 0; }
+.bnch-kicker {
+  font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
+  color: #8a6a2a; font-weight: 700; margin: 6px 0 1px;
+}
+.bnch-card .bnch-kicker:first-child { margin-top: 0; }
+.bnch-dim { color: #5b6478; }
+.bnch-warn { background: #a63d2f; color: #fff; }
+.bnch-warn .bnch-kicker { color: #f3d9a4; }
+.bnch-model {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding: 3px 0; border-top: 1px solid rgba(20, 33, 61, .12);
+  font-variant-numeric: tabular-nums;
+}
+.bnch-model:first-of-type { border-top: 0; }
+.bnch-model b { font-weight: 600; }
+.bnch-model span { color: #5b6478; text-align: right; }
+.bnch-v {
+  display: inline-block; flex: none; padding: 2px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap;
+}
+.bnch-v.fine { background: #3d6b4f; }
+.bnch-v.watch { background: #c8963e; color: #14213d; }
+.bnch-v.image { background: #a63d2f; }
+.bnch-v.stop { background: #5c1a12; }
+.bnch-v.yes { background: #3d6b4f; }
+.bnch-v.no { background: #a63d2f; }
+.bnch-v.na { background: #8a8f9c; }
+.bnch-res { display: flex; gap: 9px; align-items: flex-start; padding: 6px 0; border-top: 1px solid rgba(20, 33, 61, .12); }
+.bnch-res:first-child { border-top: 0; padding-top: 0; }
+.bnch-res > span:last-child { min-width: 0; }
+.bnch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bnch-field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #5b6478; min-width: 0; }
+.bnch-field.wide { grid-column: 1 / -1; }
+.bn input,
+.bn select {
+  width: 100%; box-sizing: border-box; min-width: 0;
+  border: 1px solid #c9bfa9; border-radius: 9px; padding: 7px 9px;
+  background: #fffdf8; color: #14213d; font: inherit; font-size: 14px;
+}
+.bn input:focus,
+.bn select:focus { outline: 2px solid #c8963e; outline-offset: 0; }
+.bnch-big { font-size: 22px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.bnch-line { font-size: 13px; font-variant-numeric: tabular-nums; }
+.bnch-go { font-weight: 600; color: #14213d; background: #c8963e; border-radius: 9px; padding: 7px 10px; }
+.bnch-step { display: flex; align-items: center; gap: 8px; }
+.bnch-down { display: inline-flex; transform: rotate(180deg); }
+<<
+
+script <<
+/* --- world.md: the Strata families and the models ----------------------------
+ * heads is 0 for the flash drives, which have no heads and no platters. The
+ * Vault and Cobble heads are not in world.md; they are the lab's own numbers. */
+const FAMILIES = [
+  { name: 'Bedrock', kind: '3.5" desktop hard drive, 7200 rpm',
+    known: 'The BR4000 made in 2024 at TAV has a weak head stack. Firmware SF14 can lock busy and come up as BEDROCK SAFE MODE.' },
+  { name: 'Vault', kind: '3.5" NAS hard drive, 5400 class, CMR, rated 24/7',
+    known: 'Sold in pairs and fours for home NAS boxes. When one dies, the second often follows during the rebuild.' },
+  { name: 'Cobble', kind: '2.5" portable USB drive',
+    known: 'The USB bridge board encrypts the disk with a key kept on the board. A dead board means the original board is repaired, never swapped.' },
+  { name: 'Shale', kind: '2.5" SATA SSD',
+    known: 'Controller firmware SR3 can fail into read-only and report SHALE-RO 2MB.' },
+  { name: 'Flint', kind: 'M.2 NVMe SSD',
+    known: 'Fast and hot. No known failure pattern. Chip-off only on the 1 TB.' },
+];
+
+const MODELS = {
+  BR2000: { family: 'Bedrock', cap: '2 TB', heads: 2 },
+  BR4000: { family: 'Bedrock', cap: '4 TB', heads: 4 },
+  BR8000: { family: 'Bedrock', cap: '8 TB', heads: 8 },
+  VN4000: { family: 'Vault', cap: '4 TB', heads: 4 },
+  VN8000: { family: 'Vault', cap: '8 TB', heads: 6 },
+  VN12000: { family: 'Vault', cap: '12 TB', heads: 8 },
+  CB1000: { family: 'Cobble', cap: '1 TB', heads: 2 },
+  CB2000: { family: 'Cobble', cap: '2 TB', heads: 4 },
+  SH500: { family: 'Shale', cap: '500 GB', heads: 0 },
+  SH1000: { family: 'Shale', cap: '1 TB', heads: 0 },
+  FL1000: { family: 'Flint', cap: '1 TB', heads: 0 },
+  FL2000: { family: 'Flint', cap: '2 TB', heads: 0 },
+};
+
+/* --- world.md: the triage routes and the symptoms the table lists ------------ */
+const ROUTES = {
+  logical: { name: 'Logical', bench: 'Imaging bench, then software.',
+    tell: 'We image the drive first, so the original is left alone, then work on the image. Nothing is written back to the drive.' },
+  firmware: { name: 'Firmware', bench: 'Terminal bench (firmware).',
+    tell: 'The drive is stuck in its own firmware, and the data is still there. We bring the firmware back to normal, then image it.' },
+  pcb: { name: 'Board', bench: 'Electronics bench: PCB swap with ROM transfer.',
+    tell: 'The circuit board failed. We fit a matching board and move the drive\'s own memory chip across, so it can read its platters again. Leave it unplugged until we have it.' },
+  heads: { name: 'Heads', bench: 'Clean room: head stack swap from a donor.',
+    tell: 'The read/write heads have failed. This needs the clean room and a donor drive of the same model. Please don\'t power it on again. Each spin can scratch the platters.' },
+  motor: { name: 'Motor', bench: 'Clean room: platter transplant or stiction release.',
+    tell: 'The motor won\'t turn the platters. We try to free them in the clean room. If that fails, the platters go into a donor drive. Keep it off until then.' },
+  flash: { name: 'Flash', bench: 'SSD bench: firmware or chip-off.',
+    tell: 'The controller has stopped giving out the data. We try the firmware first. If that fails, we read the memory chips directly.' },
+  raid: { name: 'Array', bench: 'RAID bench: image each member, rebuild offline.',
+    tell: 'We copy each drive in the array separately, then rebuild the array from those copies. Don\'t rebuild it on the NAS, and don\'t write new data to it.' },
+};
+
+const SYMPTOMS = [
+  { title: 'Spins up and is detected at its full size. Files are gone, the drive was formatted, or it asks to be formatted. Folders are empty.', route: 'logical' },
+  { title: 'Detected under the wrong name (BEDROCK SAFE MODE), as 0 bytes or a few MB, or it hangs the computer when plugged in. Spins normally and quietly.', route: 'firmware' },
+  { title: 'Completely dead. Doesn\'t spin, no sound at all, often after a power surge or the wrong adapter. Sometimes a burnt smell.', route: 'pcb' },
+  { title: 'Clicks, clunks or ticks repeatedly. Spins up and down. Dropped while running.', route: 'heads' },
+  { title: 'Hums or beeps but doesn\'t spin. Dropped while off.', route: 'motor' },
+  { title: 'An SSD, memory card or flash drive that isn\'t detected, is read-only, or shows as SHALE-RO 2MB.', route: 'flash' },
+  { title: 'A NAS or array that is degraded, offline, or "needs to be initialized". Two or more drives out.', route: 'raid' },
+];
+
+/* --- SMART -------------------------------------------------------------------
+ * Each judge takes the raw value and returns [verdict, what to say about it].
+ * Thresholds are the lab's rule of thumb, not a Strata spec. */
+const ATTRS = [
+  { id: 1, name: 'Raw Read Error Rate',
+    what: 'Read errors the drive has seen. Strata packs this into a big number, so a large raw value is normal.',
+    judge: () => ['fine', 'Normal for a Strata drive. Read the other attributes instead.'] },
+  { id: 5, name: 'Reallocated Sectors',
+    what: 'Sectors already moved to the spare area.',
+    judge: (v) => v === 0 ? ['fine', 'Nothing has been moved yet.']
+      : v <= 10 ? ['watch', 'A few sectors have been moved. Image it soon and check the count again.']
+      : ['image', 'Sectors keep getting moved. Image it now.'] },
+  { id: 9, name: 'Power-On Hours',
+    what: 'Hours the drive has been powered on.',
+    judge: (v) => v < 35000 ? ['fine', 'Within a normal working life for a desktop drive.']
+      : v <= 50000 ? ['watch', 'Old for a desktop drive. Plan the image.']
+      : ['image', 'Past its working life. Image it now, while it still spins.'] },
+  { id: 10, name: 'Spin Retry Count',
+    what: 'Times the motor failed to spin up on the first try.',
+    judge: (v) => v === 0 ? ['fine', 'It spins up first time.']
+      : v < 5 ? ['watch', 'The motor is slow to start. Keep it off the bus and image it soon.']
+      : ['stop', 'The motor is failing to start. Stop powering it and send it to the clean room.'] },
+  { id: 187, name: 'Reported Uncorrectable',
+    what: 'Reads the drive could not correct, reported to the computer.',
+    judge: (v) => v === 0 ? ['fine', 'No reads it could not fix.']
+      : ['image', 'Reads have failed that the drive could not correct. Image it now.'] },
+  { id: 188, name: 'Command Timeout',
+    what: 'Commands the drive did not answer in time.',
+    judge: (v) => v === 0 ? ['fine', 'No timeouts.']
+      : v < 10 ? ['watch', 'Some commands timed out. Check the cable and the power first.']
+      : ['image', 'Commands keep timing out. Image it now.'] },
+  { id: 194, name: 'Temperature',
+    what: 'Degrees Celsius, from the drive\'s own sensor.',
+    judge: (v) => v < 45 ? ['fine', 'Cool enough.']
+      : v < 55 ? ['watch', 'Running warm. Check the airflow.']
+      : ['stop', 'Too hot. Let it cool before you power it again.'] },
+  { id: 196, name: 'Reallocation Events',
+    what: 'Times the drive has moved a sector to the spare area.',
+    judge: (v) => v === 0 ? ['fine', 'No reallocation events.']
+      : v < 10 ? ['watch', 'The drive has started remapping. Image it soon.']
+      : ['image', 'Remapping is happening often. Image it now.'] },
+  { id: 197, name: 'Current Pending Sectors',
+    what: 'Sectors waiting to be moved, because the drive can\'t read them.',
+    judge: (v) => v === 0 ? ['fine', 'No sectors waiting.']
+      : ['image', 'Sectors are waiting that can\'t be read. Image it now.'] },
+  { id: 198, name: 'Offline Uncorrectable',
+    what: 'Sectors the drive could not read in a background scan.',
+    judge: (v) => v === 0 ? ['fine', 'No sectors the drive has given up on.']
+      : ['image', 'Sectors the drive can\'t read. Image it now.'] },
+  { id: 199, name: 'UDMA CRC Errors',
+    what: 'Errors on the link between the drive and the computer.',
+    judge: (v) => v === 0 ? ['fine', 'No link errors.']
+      : ['watch', 'This is the cable or its connector, not the platters. Replace the cable before you trust the drive\'s other readings.'] },
+];
+
+const VERDICT = { fine: 'Fine', watch: 'Watch it', image: 'Image it now', stop: 'Stop powering it' };
+
+/* --- the rules, as plain functions ------------------------------------------- */
+const MATH = {
+  /* A yyww code as a week count: 52 a year, so two codes a year apart differ by 52.
+   * Null when it is not a week. */
+  week(code) {
+    const m = /^(\d{2})(\d{2})$/.exec(String(code || '').trim());
+    if (!m || +m[2] < 1 || +m[2] > 53) return null;
+    return 52 * (2000 + +m[1]) + +m[2];
+  },
+
+  /* The donor rules from world.md. p and d are normalized: model, fw, pcb, site
+   * (TAV, SER or OKA) and date (yyww). Each part says yes, no or n/a, and when it
+   * says no, the first rule that fails. */
+  donorCheck(p, d) {
+    const pm = MODELS[p.model];
+    const dm = MODELS[d.model];
+    const weeks = Math.abs(this.week(p.date) - this.week(d.date));
+    const family = (fw) => String(fw).split('.')[0];
+    const out = { weeks: weeks, heads: null, pcb: null, motor: null };
+
+    /* Heads: same model, same firmware family (the part before the dot), same
+     * site, and a date within 12 weeks. */
+    if (!pm.heads) out.heads = { ok: null, why: 'Heads: n/a, flash has no heads.' };
+    else {
+      let why = null;
+      if (p.model !== d.model) why = 'a ' + d.model + ' can\'t give heads to a ' + p.model;
+      else if (family(p.fw) !== family(d.fw)) why = 'firmware family ' + family(d.fw) + ', the patient ' + family(p.fw);
+      else if (p.site !== d.site) why = 'built at ' + d.site + ', the patient at ' + p.site;
+      else if (weeks > 12) why = weeks + ' weeks apart, needs 12 or fewer';
+      out.heads = why ? { ok: false, why: 'Heads: no, ' + why }
+                      : { ok: true, why: 'Heads: yes.' };
+    }
+
+    /* PCB: same model, same PCB number and revision. Never on a Cobble, whose
+     * board holds the key. The ROM chip always moves, so a yes says so. */
+    const norm = (s) => String(s).replace(/\s+/g, ' ').trim().toUpperCase();
+    if (pm.family === 'Cobble' || dm.family === 'Cobble')
+      out.pcb = { ok: false, why: 'PCB: no, a Cobble\'s board holds the key.' };
+    else if (p.model !== d.model)
+      out.pcb = { ok: false, why: 'PCB: no, a ' + d.model + ' board is not a ' + p.model + ' board.' };
+    else if (norm(p.pcb) !== norm(d.pcb))
+      out.pcb = { ok: false, why: 'PCB: no, the donor is ' + d.pcb + ', the patient ' + p.pcb + '.' };
+    else
+      out.pcb = { ok: true, why: 'PCB: yes.', rom: 'Move the ROM chip from the patient\'s board' };
+
+    /* Motor or platters: same model and same site. */
+    if (!pm.heads) out.motor = { ok: null, why: 'Motor: n/a, flash has no platters.' };
+    else if (p.model !== d.model) out.motor = { ok: false, why: 'Motor: no, a ' + d.model + ' can\'t give platters to a ' + p.model + '.' };
+    else if (p.site !== d.site) out.motor = { ok: false, why: 'Motor: no, built at ' + d.site + ', the patient at ' + p.site + '.' };
+    else out.motor = { ok: true, why: 'Motor or platters: yes.' };
+
+    return out;
+  },
+
+  /* Seconds for an image. Good ground reads at mbps; the bad or slow share reads
+   * at 2 MB/s. Passes after the first re-read only that share, at the slow speed. */
+  imaging(tb, mbps, badPct, passes) {
+    const SLOW = 2;
+    const total = tb * 1e12;
+    const bad = total * badPct / 100;
+    const good = total - bad;
+    const first = good / (mbps * 1e6) + bad / (SLOW * 1e6);
+    const again = bad / (SLOW * 1e6);
+    return { first: first, again: again, total: first + (passes - 1) * again };
+  },
+
+  /* "8 h 50 min" from seconds. */
+  hm(sec) {
+    const m = Math.round(sec / 60);
+    return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min';
+  },
+
+  /* [verdict, text] for an attribute's raw value. */
+  smart(id, v) {
+    return ATTRS.find(a => a.id === id).judge(v);
+  },
+};
+
+/* --- markup ------------------------------------------------------------------
+ * Everything goes to the phone as text, so every value is escaped on the way. */
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[c]);
+const glyph = (name, size) => '<i data-glyph="' + name + '" data-size="' + size + '"></i>';
+const card = (cls, inner) => '<div class="bnch-card' + (cls ? ' ' + cls : '') + '">' + inner + '</div>';
+const kicker = (text) => '<div class="bnch-kicker">' + esc(text) + '</div>';
+const p = (text, cls) => '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(text) + '</p>';
+
+/* Five words don't fit the plain strip, so an icon over each, as the Phone app has. */
+const TABS = [
+  { id: 'drives', name: 'Drives', glyph: 'archive' },
+  { id: 'symptoms', name: 'Faults', glyph: 'info' },
+  { id: 'smart', name: 'SMART', glyph: 'sliders' },
+  { id: 'donor', name: 'Donor', glyph: 'plus' },
+  { id: 'imaging', name: 'Time', glyph: 'hourglass' },
+];
+
+const tabStrip = (on) => '<div class="ph-tabs-float"><div class="ph-tabs pill">' +
+  TABS.map(t => '<button class="ph-tab' + (t.id === on ? ' sel' : '') + '" data-on="tab" data-tab="' + t.id + '">' +
+    glyph(t.glyph, 19) + '<span>' + esc(t.name) + '</span></button>').join('') +
+  '</div></div>';
+
+const WARN = 'Water, fire or a drive that was opened goes to the clean room first, whatever else.';
+
+/* The donor forms' fields, and what each looks like filled in. */
+const DONOR_FIELDS = [
+  { key: 'model', label: 'Model', ph: 'BR4000' },
+  { key: 'fw', label: 'Firmware', ph: 'BR40.SF14' },
+  { key: 'pcb', label: 'PCB', ph: '100-724-03 REV B', wide: true },
+  { key: 'site', label: 'Site', ph: 'TAV' },
+  { key: 'date', label: 'Date (yyww)', ph: '2424' },
+];
+const IMG_FIELDS = ['tb', 'mbps', 'bad'];
+
+/* --- the pages: each is { head, html } --------------------------------------- */
+
+const PAGES = {
+  drives() {
+    const fams = FAMILIES.map((fam) => {
+      const models = Object.keys(MODELS).filter(m => MODELS[m].family === fam.name);
+      return card('', '<h4>' + esc(fam.name) + '</h4>' + p(fam.kind, 'bnch-dim') + p(fam.known) +
+        models.map(m => '<div class="bnch-model"><b>' + esc(m) + '</b><span>' +
+          esc(MODELS[m].cap + (MODELS[m].heads ? ', ' + MODELS[m].heads + ' heads' : ', no heads')) + '</span></div>').join(''));
+    });
+    const label = (k, text) => '<p><b>' + esc(k) + ' </b>' + esc(text) + '</p>';
+    const reading = card('', '<h4>Reading the label</h4>' +
+      label('Model.', 'BR4000 is a 4 TB Bedrock.') +
+      label('Firmware.', 'BR40.SF14: the family code, then the firmware version. Heads only move between drives whose family codes match.') +
+      label('PCB.', '100-724-03 REV B: the board\'s part number and revision. A donor board has to match both.') +
+      label('Site.', 'TAV, SER or OKA: the factory it was built in.') +
+      label('Date.', '2424: year and week, yyww. Week 24 of 2024.') +
+      label('Serial.', 'ZB41K7Q2: unique to the drive. Never a donor match.'));
+    return { head: { title: 'Bench', sub: 'Strata Storage drives' },
+             html: '<div class="bn">' + fams.join('') + reading + '</div>' };
+  },
+
+  symptoms() {
+    const rows = SYMPTOMS.map((x, i) =>
+      '<button class="ph-row tap" data-on="symptom" data-i="' + i + '"><div class="ph-row-main"><b>' + esc(x.title) +
+      '</b><span>' + esc(ROUTES[x.route].name + ' route') + '</span></div>' +
+      '<span class="ph-row-chev">' + glyph('chevron', 14) + '</span></button>').join('');
+    return { head: { title: 'Bench', sub: 'What the customer describes' },
+             html: '<div class="bn">' + card('bnch-warn', kicker('Check this first') + p(WARN)) + '</div>' +
+                   '<div class="ph-sec"><div class="ph-sec-head">Pick a symptom</div><div class="ph-card">' + rows + '</div></div>' };
+  },
+
+  symptom(i) {
+    const x = SYMPTOMS[i];
+    const r = ROUTES[x.route];
+    return { head: { title: 'Symptom', sub: r.name + ' route', back: true },
+             html: '<div class="bn">' + card('', '<h4>' + esc(x.title) + '</h4>') +
+                   card('', kicker('Route') + p(r.name) + kicker('Bench') + p(r.bench) +
+                        kicker('What to tell the customer') + p(r.tell)) +
+                   card('bnch-warn', p(WARN)) + '</div>' };
+  },
+
+  smart(f) {
+    const sm = f.smart;
+    const a = ATTRS.find(x => x.id === sm.id);
+    const options = ATTRS.map(x => '<option value="' + x.id + '"' + (x.id === sm.id ? ' selected' : '') + '>' +
+      esc(x.id + '  ' + x.name) + '</option>').join('');
+    const field = (key, label, ph) => '<label class="bnch-field">' + esc(label) +
+      '<input type="number" min="0" placeholder="' + ph + '" value="' + esc(sm[key]) + '" data-on="smart" data-key="' + key + '"></label>';
+    return { head: { title: 'SMART', sub: 'Decode one attribute' },
+             html: '<div class="bn">' +
+               card('', kicker('Attribute') + '<select data-on="attr">' + options + '</select>' +
+                    '<p class="bnch-dim" style="margin-top: 8px">' + esc(a.what) + '</p>') +
+               card('', '<div class="bnch-grid">' + field('raw', 'Raw value', 'Now') +
+                    field('prev', 'Last reading (optional)', 'Before') + '</div>') +
+               '<div class="bnch-card" id="smart-res">' + SHOW.smart(sm) + '</div>' +
+               '</div>' };
+  },
+
+  donor(f) {
+    const form = (role, title) => card('', '<h4>' + title + '</h4><div class="bnch-grid">' +
+      DONOR_FIELDS.map(d => '<label class="bnch-field' + (d.wide ? ' wide' : '') + '">' + esc(d.label) +
+        '<input value="' + esc(f[role][d.key] || '') + '" placeholder="' + esc(d.ph) + '" data-on="donor" data-role="' + role +
+        '" data-key="' + d.key + '"></label>').join('') + '</div>');
+    return { head: { title: 'Donor', sub: 'Patient and donor' },
+             html: '<div class="bn">' + form('patient', 'Patient') + form('donor', 'Donor') +
+                   '<div id="donor-res">' + SHOW.donor(f) + '</div></div>' };
+  },
+
+  imaging(f) {
+    const im = f.img;
+    const field = (key, label, attrs) => '<label class="bnch-field">' + esc(label) +
+      '<input type="number" ' + attrs + ' value="' + esc(im[key]) + '" data-on="img" data-key="' + key + '"></label>';
+    const step = '<div class="bnch-field">Passes (1 to 3)<div class="bnch-step"><div class="ph-step">' +
+      '<button class="ph-step-btn" title="Up" data-on="passes" data-by="1">' + glyph('up', 16) + '</button>' +
+      '<b id="img-passes">' + im.passes + '</b>' +
+      '<button class="ph-step-btn" title="Down" data-on="passes" data-by="-1"><span class="bnch-down">' + glyph('up', 16) + '</span></button>' +
+      '</div></div></div>';
+    return { head: { title: 'Imaging', sub: 'Hours on the imager' },
+             html: '<div class="bn">' + card('', '<div class="bnch-grid">' +
+                     field('tb', 'Capacity (TB)', 'min="0" step="0.1" placeholder="4"') +
+                     field('mbps', 'Read speed (MB/s)', 'min="0" step="1"') +
+                     field('bad', 'Bad or slow (%)', 'min="0" max="100" step="1"') + step + '</div>') +
+                   '<div id="img-res">' + SHOW.imaging(im) + '</div></div>' };
+  },
+};
+
+/* --- the results the calculators redraw as you type -------------------------- */
+
+const SHOW = {
+  smart(sm) {
+    if (sm.raw === '') return p('Type the raw value from the report.');
+    const v = Number(sm.raw);
+    if (!isFinite(v) || v < 0) return p('That isn\'t a raw value. Type the number from the report.');
+    const [level, text] = MATH.smart(sm.id, v);
+    const prev = sm.prev === '' ? NaN : Number(sm.prev);
+    let note = text;
+    if (sm.id !== 1 && isFinite(prev) && v > prev) {
+      note += sm.id === 199 ? ' It went up since the last reading. Rising means the cable, not the drive.'
+                            : ' It went up since the last reading.';
+    }
+    return '<span class="bnch-v ' + level + '">' + esc(VERDICT[level]) + '</span>' + p(note);
+  },
+
+  donor(f) {
+    const norm = (v) => ({
+      model: String(v.model || '').trim().toUpperCase(),
+      fw: String(v.fw || '').trim().toUpperCase(),
+      pcb: String(v.pcb || '').trim().toUpperCase(),
+      site: String(v.site || '').trim().toUpperCase(),
+      date: String(v.date || '').trim(),
+    });
+    const complete = (x) => !!MODELS[x.model] && x.fw.indexOf('.') > 0 && !!x.pcb &&
+      /^(TAV|SER|OKA)$/.test(x.site) && MATH.week(x.date) !== null;
+    const pt = norm(f.patient);
+    const d = norm(f.donor);
+    if (!complete(pt) || !complete(d)) {
+      return card('', esc('Fill in both forms. Model, Firmware, PCB, Site (TAV, SER or OKA) and Date (yyww) are all needed.'));
+    }
+    const r = MATH.donorCheck(pt, d);
+    const row = (x, rom) => '<div class="bnch-res"><span class="bnch-v ' + (x.ok === true ? 'yes' : x.ok === false ? 'no' : 'na') + '">' +
+      (x.ok === true ? 'Yes' : x.ok === false ? 'No' : 'N/A') + '</span><span>' + esc(x.why) +
+      (rom ? '<span class="bnch-dim" style="display: block">' + esc(rom) + '</span>' : '') + '</span></div>';
+    return card('', kicker('Heads') + row(r.heads) +
+      kicker('PCB') + row(r.pcb, r.pcb.rom ? r.pcb.rom + '.' : null) +
+      kicker('Motor or platters') + row(r.motor) +
+      p('Patient ' + pt.date + ', donor ' + d.date + ': ' + r.weeks + ' weeks apart.', 'bnch-dim'));
+  },
+
+  imaging(im) {
+    const tb = Number(im.tb);
+    const mbps = Number(im.mbps);
+    const bad = Number(im.bad);
+    if (!(tb > 0) || !(mbps > 0) || !(bad >= 0 && bad <= 100)) {
+      return card('', esc('Type the capacity in TB and the read speed. The bad share is 0 to 100.'));
+    }
+    const t = MATH.imaging(tb, mbps, bad, im.passes);
+    const hours = t.total / 3600;
+    let lines = kicker('Total') + '<div class="bnch-big">' + esc(MATH.hm(t.total)) + '</div>' +
+      p('Pass 1: ' + MATH.hm(t.first), 'bnch-line');
+    if (im.passes > 1) lines += p('Each pass after: ' + MATH.hm(t.again) + ', the bad part only.', 'bnch-line');
+    if (hours >= 8 && hours <= 16) lines += p('Start it before you leave and it\'s done by morning.', 'bnch-go');
+    else if (hours > 16) lines += p('Longer than a night. Plan for more than a day.', 'bnch-dim');
+    return card('', lines);
+  },
+};
+
+return {
+  math: MATH,
+
+  /* Kept on the app's object while the game runs: the tab you were on and what was
+   * typed in the calculators. */
+  tab: 'drives',
+  f: null,
+
+  async render(screen) {
+    const f = this.f || (this.f = {
+      patient: {}, donor: {},
+      smart: { id: 5, raw: '', prev: '' },
+      img: { tb: '', mbps: '120', bad: '0', passes: 1 },
+    });
+    /* The symptom opened from the Faults tab, or null. Opening the app from the home
+     * screen starts at its tabs again. */
+    let symptom = null;
+
+    const draw = async (motion) => {
+      const page = symptom != null ? PAGES.symptom(symptom) : PAGES[this.tab](f);
+      await screen.head(page.head);
+      await screen.set({ html: page.html + (symptom != null ? '' : tabStrip(this.tab)), motion: motion || undefined });
+    };
+
+    screen.on('click', (e) => {
+      if (e.on === 'tab') {
+        const to = e.data.tab;
+        if (to === this.tab || !TABS.some(t => t.id === to)) return;
+        this.tab = to;
+        draw('tab');
+      } else if (e.on === 'symptom') {
+        const i = Number(e.data.i);
+        if (!SYMPTOMS[i]) return;
+        symptom = i;
+        draw('in');
+      } else if (e.on === 'passes') {
+        /* Round the ends, as the phone's stepper does. */
+        let v = f.img.passes + (e.data.by === '-1' ? -1 : 1);
+        if (v > 3) v = 1;
+        if (v < 1) v = 3;
+        f.img.passes = v;
+        screen.patch('img-passes', String(v));
+        screen.patch('img-res', SHOW.imaging(f.img));
+      }
+    });
+
+    screen.on('back', () => {
+      if (symptom == null) return;
+      symptom = null;
+      draw('out');
+    });
+
+    screen.on('input', (e) => {
+      const key = e.data.key;
+      const value = String(e.value == null ? '' : e.value).slice(0, 40);
+      if (e.on === 'smart' && (key === 'raw' || key === 'prev')) {
+        f.smart[key] = value;
+        screen.patch('smart-res', SHOW.smart(f.smart));
+      } else if (e.on === 'donor' && (e.data.role === 'patient' || e.data.role === 'donor') && DONOR_FIELDS.some(d => d.key === key)) {
+        f[e.data.role][key] = value;
+        screen.patch('donor-res', SHOW.donor(f));
+      } else if (e.on === 'img' && IMG_FIELDS.indexOf(key) !== -1) {
+        f.img[key] = value;
+        screen.patch('img-res', SHOW.imaging(f.img));
+      }
+    });
+
+    /* A new attribute has its own description, so the whole tab is drawn again. */
+    screen.on('change', (e) => {
+      if (e.on !== 'attr') return;
+      const id = Number(e.value);
+      if (!ATTRS.some(a => a.id === id) || id === f.smart.id) return;
+      f.smart.id = id;
+      draw(null);
+    });
+
+    await draw(null);
+  },
+};
+<<
